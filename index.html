@@ -775,7 +775,7 @@
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> Royal X Gaming. All rights reserved.</span>
-      <span>Build v1.8 · 06-12-2026</span>
+      <span>Build v1.9 · 06-12-2026</span>
     </div>
   </div>
 </footer>
@@ -847,7 +847,10 @@
         note.textContent = 'Message sent. We will reply on the contact you gave.';
         form.reset();
       } catch (err) {
-        note.textContent = 'Could not send right now. Please try again in a minute.';
+        const subject = encodeURIComponent('Royal X Gaming - message from ' + name);
+        const body = encodeURIComponent(msg + '\n\nFrom: ' + name + ' (' + email + ')');
+        window.location.href = 'mailto:' + inbox + '?subject=' + subject + '&body=' + body;
+        note.textContent = 'Your mail app is opening with the message ready - just press send.';
       } finally {
         btn.disabled = false;
         btn.textContent = label;
