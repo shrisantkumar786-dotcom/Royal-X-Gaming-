@@ -775,7 +775,7 @@
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> Royal X Gaming. All rights reserved.</span>
-      <span>Build v1.7 · 06-12-2026</span>
+      <span>Build v1.8 · 06-12-2026</span>
     </div>
   </div>
 </footer>
@@ -811,24 +811,47 @@
     });
   });
 
-  // contact form -> opens the mail app with the message filled in
+  // contact form -> sends straight to the team inbox (FormSubmit, no backend needed)
   const form = document.getElementById('contactForm');
   if (form) {
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = form.name.value.trim();
       const email = form.email.value.trim();
       const msg = form.message.value.trim();
       const note = document.getElementById('formNote');
+      const btn = form.querySelector('button[type="submit"]');
       if (!name || !email || !msg) {
         note.textContent = 'Please fill in all three fields.';
         return;
       }
-      const subject = encodeURIComponent('Royal X Gaming - message from ' + name);
-      const body = encodeURIComponent(msg + '\n\nFrom: ' + name + ' (' + email + ')');
       const inbox = atob('c2hyaXNhbnRrdW1hcjc4NkBnbWFpbC5jb20=');
-      window.location.href = 'mailto:' + inbox + '?subject=' + subject + '&body=' + body;
-      note.textContent = 'Opening your mail app with the message ready to send.';
+      btn.disabled = true;
+      const label = btn.textContent;
+      btn.textContent = 'Sending...';
+      note.textContent = 'Sending your message...';
+      try {
+        const res = await fetch('https://formsubmit.co/ajax/' + inbox, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            name: name,
+            email: email,
+            message: msg,
+            _subject: 'Royal X Gaming - message from ' + name,
+            _template: 'table',
+            _captcha: 'false'
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        note.textContent = 'Message sent. We will reply on the contact you gave.';
+        form.reset();
+      } catch (err) {
+        note.textContent = 'Could not send right now. Please try again in a minute.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
     });
   }
 
