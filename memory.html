@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Memory Match — Royal X Gaming</title>
+<style>
+  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.09);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--violet:#8b5cf6;--green:#22c55e}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,system-ui,sans-serif;line-height:1.6}
+  a{color:var(--gold);text-decoration:none}
+  .wrap{max-width:820px;margin:0 auto;padding:0 16px}
+  header{border-bottom:1px solid var(--line);background:rgba(8,6,15,.9);position:sticky;top:0;z-index:10;backdrop-filter:blur(10px)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;letter-spacing:.5px;font-size:16px;color:var(--text)}
+  .mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:14px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),var(--violet))}
+  .x{color:var(--gold)}
+  main{padding:22px 0 60px}
+  h1{font-size:clamp(22px,5vw,32px);margin:0 0 6px;letter-spacing:-.6px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:800;font-size:14px;border:0;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
+  .btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line)}
+  footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:12.5px}
+
+  .hud{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:10px}
+  .hud b{color:var(--gold)}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .card{aspect-ratio:1/1;border-radius:12px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));display:grid;place-items:center;font-size:26px;color:transparent;cursor:pointer;transition:transform .15s,background .15s}
+  .card.flip{background:linear-gradient(135deg,rgba(255,197,61,.25),rgba(139,92,246,.25));color:var(--text);transform:scale(.97)}
+  .card.done{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.45);color:#6ee7a8}
+  .overlay{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(8,6,15,.92);text-align:center;padding:20px;z-index:20}
+  .overlay.show{display:flex}
+  .overlay h2{margin:0;font-size:22px}
+  .overlay p{margin:0;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="index.html"><span class="mark">RX</span>ROYAL <span class="x">X</span> GAMING</a>
+  <a href="games.html" style="font-size:13.5px;font-weight:700">All games</a>
+</div></header>
+<main><div class="wrap">
+  <h1>Memory Match</h1>
+  <p class="sub">Do card kholiye — jodi mili to khuli rahegi. Saari 8 jodi milaiye.</p>
+
+  <div class="hud">
+    <span>Chaal: <b id="moves">0</b></span>
+    <span>Jodi: <b id="pairs">0/8</b></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div></main>
+<footer><div class="wrap">© 2026 Royal X Gaming · Build v2.3</div></footer>
+
+<div class="overlay" id="ov">
+  <h2>Aap jeet gaye!</h2>
+  <p id="ovText"></p>
+  <button class="btn" id="again">Phir khelein</button>
+</div>
+
+<script>
+(function () {
+  var SYMBOLS = ['★','●','▲','■','◆','✦','✚','❖'];
+  var grid = document.getElementById('grid');
+  var movesEl = document.getElementById('moves');
+  var pairsEl = document.getElementById('pairs');
+  var ov = document.getElementById('ov');
+  var ovText = document.getElementById('ovText');
+  var first = null, lock = false, moves = 0, pairs = 0;
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function start() {
+    grid.innerHTML = '';
+    first = null; lock = false; moves = 0; pairs = 0;
+    movesEl.textContent = '0';
+    pairsEl.textContent = '0/8';
+    ov.classList.remove('show');
+
+    var deck = shuffle(SYMBOLS.concat(SYMBOLS));
+    deck.forEach(function (sym) {
+      var b = document.createElement('button');
+      b.className = 'card';
+      b.textContent = sym;
+      b.setAttribute('data-sym', sym);
+      b.addEventListener('click', function () { pick(b); });
+      grid.appendChild(b);
+    });
+  }
+
+  function pick(card) {
+    if (lock || card.classList.contains('flip') || card.classList.contains('done')) return;
+    card.classList.add('flip');
+
+    if (!first) { first = card; return; }
+
+    moves++;
+    movesEl.textContent = String(moves);
+
+    if (first.getAttribute('data-sym') === card.getAttribute('data-sym')) {
+      first.classList.add('done');
+      card.classList.add('done');
+      first = null;
+      pairs++;
+      pairsEl.textContent = pairs + '/8';
+      if (pairs === 8) {
+        ovText.textContent = 'Aapne ' + moves + ' chaal me saari jodi mila li.';
+        ov.classList.add('show');
+      }
+      return;
+    }
+
+    lock = true;
+    var a = first, b = card;
+    first = null;
+    setTimeout(function () {
+      a.classList.remove('flip');
+      b.classList.remove('flip');
+      lock = false;
+    }, 700);
+  }
+
+  document.getElementById('again').addEventListener('click', start);
+  start();
+})();
+</script>
+</body>
+</html>
