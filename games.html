@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Play free games — Royal X Gaming</title>
+<title>Games — Royal X Gaming</title>
+<meta name="description" content="Free Fire India and other tournaments on Royal X Gaming." />
 <style>
   :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.09);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--violet:#8b5cf6;--green:#22c55e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -17,17 +18,19 @@
   .x{color:var(--gold)}
   main{padding:22px 0 60px}
   h1{font-size:clamp(22px,5vw,32px);margin:0 0 6px;letter-spacing:-.6px}
-  .sub{color:var(--muted);font-size:14px;margin:0 0 18px}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:800;font-size:14px;border:0;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card p{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+  .tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+  .tag{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(139,92,246,.16);color:#cbb8ff;border:1px solid rgba(139,92,246,.3)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:999px;font-weight:800;font-size:13.5px;border:0;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
   .btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line)}
+  .note{margin-top:20px;background:rgba(255,197,61,.08);border:1px solid rgba(255,197,61,.28);border-radius:14px;padding:16px}
+  .note b{color:var(--gold)}
+  .note p{margin:6px 0 0;color:var(--muted);font-size:13.5px}
   footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:12.5px}
-
-  .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:18px}
-  .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-  .card:hover{border-color:rgba(255,197,61,.45)}
-  .card h2{margin:0 0 4px;font-size:17px;color:var(--text)}
-  .card p{margin:0;color:var(--muted);font-size:13.5px}
-  .pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(255,197,61,.14);color:var(--gold);margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -35,22 +38,54 @@
   <a class="brand" href="index.html"><span class="mark">RX</span>ROYAL <span class="x">X</span> GAMING</a>
   <a href="index.html" style="font-size:13.5px;font-weight:700">Home</a>
 </div></header>
+
 <main><div class="wrap">
-  <h1>Free games</h1>
-  <p class="sub">Turant kheliye — koi install nahi, koi paisa nahi. Score aapke phone me hi save hota hai.</p>
+  <h1>Games</h1>
+  <p class="sub">Apna game chuniye aur match join kariye. Room ID match se 10 minute pehle milta hai.</p>
+
   <div class="grid">
-    <a class="card" href="snake.html">
-      <span class="pill">Arcade</span>
-      <h2>Snake</h2>
-      <p>Swipe karke saanp chalao, khana khao, apna best score todo.</p>
-    </a>
-    <a class="card" href="memory.html">
-      <span class="pill">Memory</span>
-      <h2>Memory Match</h2>
-      <p>16 card, 8 jodi — kam chaal me saari jodi milao.</p>
-    </a>
+    <div class="card">
+      <h2>Free Fire India</h2>
+      <p>Squad aur solo battle royale. Entry ₹20 se shuru, prize pool har match me.</p>
+      <div class="tags"><span class="tag">Mobile</span><span class="tag">Battle Royale</span><span class="tag">Popular</span></div>
+      <a class="btn" href="index.html#contact">Join a match</a>
+    </div>
+
+    <div class="card">
+      <h2>Free Fire MAX</h2>
+      <p>4v4 custom rooms, best-of-three format.</p>
+      <div class="tags"><span class="tag">Mobile</span><span class="tag">4v4</span></div>
+      <a class="btn ghost" href="index.html#contact">Join a match</a>
+    </div>
+
+    <div class="card">
+      <h2>Valorant</h2>
+      <p>5v5 ranked brackets, round-based.</p>
+      <div class="tags"><span class="tag">PC</span><span class="tag">Ranked</span></div>
+      <a class="btn ghost" href="index.html#contact">Join a match</a>
+    </div>
+
+    <div class="card">
+      <h2>Asphalt 9</h2>
+      <p>Time-trial circuits aur head-to-head duels.</p>
+      <div class="tags"><span class="tag">Racing</span><span class="tag">Duel</span></div>
+      <a class="btn ghost" href="index.html#contact">Join a match</a>
+    </div>
+
+    <div class="card">
+      <h2>Ludo King</h2>
+      <p>Casual 1v1, free entry brackets.</p>
+      <div class="tags"><span class="tag">Casual</span><span class="tag">Free</span></div>
+      <a class="btn ghost" href="index.html#contact">Join a match</a>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Coins aa rahe hain</b>
+    <p>Match khelne par coin milenge, aur un coins se store ki cheezein li ja sakti hain. Poora system jald hi yahan aayega.</p>
   </div>
 </div></main>
-<footer><div class="wrap">© 2026 Royal X Gaming · Build v2.3</div></footer>
+
+<footer><div class="wrap">© 2026 Royal X Gaming · Build v2.4</div></footer>
 </body>
 </html>
