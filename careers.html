@@ -138,8 +138,20 @@
     var btn = form.querySelector('button[type="submit"]');
     var label = btn.textContent;
 
-    if (!name || !email || !phone || !role || !msg) {
-      note.textContent = 'Saari field bhariye - naam, email, mobile, post aur experience.';
+    var missing = [];
+    if (!name) missing.push('naam');
+    if (!email) missing.push('email');
+    if (!phone) missing.push('mobile number');
+    if (!role) missing.push('post');
+    if (!msg) missing.push('experience');
+    document.querySelectorAll('#applyForm .field input, #applyForm .field select, #applyForm .field textarea').forEach(function (el) {
+      el.style.borderColor = '';
+    });
+    if (missing.length) {
+      note.textContent = 'Yeh field bhariye: ' + missing.join(', ');
+      [['a-name', name], ['a-email', email], ['a-phone', phone], ['a-role', role], ['a-exp', msg]].forEach(function (pair) {
+        if (!pair[1]) document.getElementById(pair[0]).style.borderColor = '#ef4444';
+      });
       return;
     }
 
