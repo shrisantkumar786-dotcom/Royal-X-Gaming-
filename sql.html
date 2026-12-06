@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Copy database code - Royal X Gaming</title>
+<style>
+  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.1);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--green:#22c55e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,system-ui,sans-serif;line-height:1.6}
+  .wrap{max-width:820px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+  button{width:100%;padding:16px;border-radius:14px;border:0;font-size:16px;font-weight:900;cursor:pointer;
+    background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
+  button.done{background:linear-gradient(135deg,#22c55e,#16a34a);color:#06210f}
+  .hint{color:var(--muted);font-size:12.5px;margin:10px 0 18px;text-align:center}
+  pre{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto;
+    font-size:11.5px;line-height:1.5;color:#c9c2e0;max-height:340px;white-space:pre;margin:0}
+  .steps{margin-top:18px;background:rgba(255,197,61,.08);border:1px solid rgba(255,197,61,.28);border-radius:14px;padding:14px 16px;font-size:13px;color:var(--muted)}
+  .steps b{color:var(--gold)}
+  .steps ol{margin:8px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Database ka code</h1>
+  <p class="sub">Yeh code Supabase ke SQL Editor me paste karna hai.</p>
+
+  <button id="copy">Copy code</button>
+  <p class="hint" id="hint">Button dabane par poora code copy ho jayega</p>
+
+  <pre id="code">-- Royal X Gaming - coin system ka database (Supabase / Postgres)
+-- Supabase dashboard -&gt; SQL Editor me yeh poora file run kar dijiye.
+
+-- 1. Users ka profile (Supabase auth se juda hua)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  name text,
+  phone text,
+  upi_id text,
+  created_at timestamptz default now()
+);
+
+-- 2. Har coin movement ka ledger - balance isi se nikalta hai
+create table if not exists public.coin_transactions (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in (&#x27;earn&#x27;,&#x27;spend&#x27;)),
+  reason text not null,
+  coins integer not null check (coins &gt; 0),
+  match_id text,
+  created_at timestamptz default now()
+);
+create index if not exists idx_coin_tx_user on public.coin_transactions(user_id, created_at desc);
+
+-- 3. Store ke items
+create table if not exists public.store_items (
+  id text primary key,
+  name text not null,
+  description text,
+  price_coins integer not null check (price_coins &gt; 0),
+  category text,
+  active boolean default true
+);
+
+-- 4. Kharidari
+create table if not exists public.orders (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  item_id text not null references public.store_items(id),
+  coins_spent integer not null,
+  status text default &#x27;pending&#x27; check (status in (&#x27;pending&#x27;,&#x27;delivered&#x27;,&#x27;cancelled&#x27;)),
+  address text,
+  created_at timestamptz default now()
+);
+
+-- 5. Balance nikalne ka view
+create or replace view public.coin_balance as
+select user_id,
+       coalesce(sum(case when kind = &#x27;earn&#x27; then coins else -coins end), 0) as balance
+from public.coin_transactions
+group by user_id;
+
+-- 6. RLS - har user sirf apna data dekhe
+alter table public.profiles enable row level security;
+alter table public.coin_transactions enable row level security;
+alter table public.orders enable row level security;
+alter table public.store_items enable row level security;
+
+create policy &quot;own profile&quot; on public.profiles
+  for all using (auth.uid() = id) with check (auth.uid() = id);
+
+create policy &quot;own coins read&quot; on public.coin_transactions
+  for select using (auth.uid() = user_id);
+
+create policy &quot;own orders&quot; on public.orders
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy &quot;store items public&quot; on public.store_items
+  for select using (active);
+
+-- 7. Coin dene ka function - sirf server/edge function se chalayein
+create or replace function public.grant_coins(p_user uuid, p_reason text, p_coins int, p_match text default null)
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  earned_today int;
+begin
+  select coalesce(sum(coins),0) into earned_today
+  from public.coin_transactions
+  where user_id = p_user and kind = &#x27;earn&#x27; and created_at::date = current_date;
+
+  if earned_today + p_coins &gt; 500 then
+    raise exception &#x27;Daily coin limit (500) cross ho gayi&#x27;;
+  end if;
+
+  insert into public.coin_transactions(user_id, kind, reason, coins, match_id)
+  values (p_user, &#x27;earn&#x27;, p_reason, p_coins, p_match);
+end;
+$$;
+
+-- 8. Kharidne ka function - balance check ke saath
+create or replace function public.buy_item(p_item text)
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_price int;
+  v_balance int;
+begin
+  select price_coins into v_price from public.store_items where id = p_item and active;
+  if v_price is null then raise exception &#x27;Item nahi mila&#x27;; end if;
+
+  select coalesce(sum(case when kind=&#x27;earn&#x27; then coins else -coins end),0)
+  into v_balance from public.coin_transactions where user_id = v_user;
+
+  if v_balance &lt; v_price then raise exception &#x27;Coin kam hain&#x27;; end if;
+
+  insert into public.coin_transactions(user_id, kind, reason, coins)
+  values (v_user, &#x27;spend&#x27;, &#x27;Bought: &#x27; || p_item, v_price);
+
+  insert into public.orders(user_id, item_id, coins_spent) values (v_user, p_item, v_price);
+end;
+$$;
+
+-- 9. Shuruaati store items
+insert into public.store_items (id, name, description, price_coins, category) values
+  (&#x27;pass20&#x27;,&#x27;Rs 20 match ka free entry&#x27;,&#x27;Ek paid match free&#x27;,500,&#x27;entry&#x27;),
+  (&#x27;pass50&#x27;,&#x27;Rs 50 match ka free entry&#x27;,&#x27;Ek paid match free&#x27;,1200,&#x27;entry&#x27;),
+  (&#x27;coupon50&#x27;,&#x27;Rs 50 off coupon&#x27;,&#x27;Min Rs 200 entry, 30 din valid&#x27;,1000,&#x27;coupon&#x27;),
+  (&#x27;frame&#x27;,&#x27;Royal avatar frame&#x27;,&#x27;Profile par chamakta frame&#x27;,800,&#x27;profile&#x27;),
+  (&#x27;theme&#x27;,&#x27;Gold theme&#x27;,&#x27;App ka rang badlo&#x27;,300,&#x27;profile&#x27;),
+  (&#x27;crown&#x27;,&#x27;Weekly Crown ticket&#x27;,&#x27;Season finale ka seat&#x27;,2500,&#x27;tournament&#x27;),
+  (&#x27;boost&#x27;,&#x27;Double coin booster&#x27;,&#x27;1 din ke liye 2x coin&#x27;,800,&#x27;booster&#x27;),
+  (&#x27;merch&#x27;,&#x27;RX T-shirt&#x27;,&#x27;Delivery 7-10 din&#x27;,8000,&#x27;merch&#x27;)
+on conflict (id) do nothing;
+</pre>
+
+  <div class="steps">
+    <b>Kaise kariye:</b>
+    <ol>
+      <li>Upar <b>Copy code</b> dabaiye</li>
+      <li>Supabase me SQL Editor kholiye</li>
+      <li>Bade khaali box me long press karke <b>Paste</b> kariye</li>
+      <li>Hara <b>Run</b> dabaiye</li>
+      <li>Neeche "Success. No rows returned" aayega</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+  var btn = document.getElementById('copy');
+  var hint = document.getElementById('hint');
+  var code = document.getElementById('code').textContent;
+
+  btn.addEventListener('click', async function () {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch (e) {
+      var ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    btn.textContent = 'Copy ho gaya';
+    btn.classList.add('done');
+    hint.textContent = 'Ab Supabase me paste kariye';
+    setTimeout(function () {
+      btn.textContent = 'Copy code';
+      btn.classList.remove('done');
+    }, 3000);
+  });
+</script>
+</body>
+</html>
