@@ -240,6 +240,46 @@
     .contact-grid{grid-template-columns:1fr}
   }
 
+  /* tournaments */
+  .matches{display:grid;gap:12px}
+  .match{display:grid;grid-template-columns:80px 1.25fr 1.15fr .65fr auto auto;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;transition:border-color .2s,transform .2s}
+  .match .meta{display:flex;gap:24px}
+  .match .state{justify-self:start}
+  .match:hover{border-color:rgba(255,197,61,.4);transform:translateY(-2px)}
+  .match .time{font-weight:900;font-size:15px;letter-spacing:-.3px}
+  .match .time small{display:block;font-weight:600;color:var(--muted);font-size:11.5px;letter-spacing:.4px;text-transform:uppercase}
+  .match .gname{font-weight:700;font-size:15px}
+  .match .gname small{display:block;color:var(--muted);font-weight:600;font-size:12.5px;margin-top:2px}
+  .match .kv small{display:block;color:var(--muted);font-size:11px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px}
+  .match .kv b{font-size:14px}
+  .match .state{font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:999px;border:1px solid;white-space:nowrap}
+  .st-open{color:#7dd3fc;border-color:rgba(56,189,248,.35);background:rgba(56,189,248,.12)}
+  .st-fast{color:#fca5a5;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.12)}
+  .st-free{color:#6ee7a8;border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.12)}
+  .match .join{font-size:13px;font-weight:800;color:var(--gold);white-space:nowrap;justify-self:end}
+
+  /* winners */
+  .winners{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .win{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:flex;gap:14px;align-items:center}
+  .win .avatar{width:44px;height:44px;font-size:15px}
+  .win b{display:block;font-size:15px}
+  .win span{color:var(--muted);font-size:13px}
+  .win .amt{margin-left:auto;font-weight:900;color:var(--gold);font-size:16px;white-space:nowrap}
+
+  .share{display:flex;justify-content:center;margin-top:22px}
+  .share a{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:700;color:#d9d2f5;border:1px solid var(--line);background:rgba(255,255,255,.05);padding:11px 18px;border-radius:999px}
+  .share a:hover{background:rgba(255,255,255,.1)}
+
+  @media (max-width:960px){
+    .match{grid-template-columns:70px 1fr auto;grid-template-areas:"time game state" "time meta join"}
+    .match .time{grid-area:time}
+    .match .gname{grid-area:game}
+    .match .state{grid-area:state;justify-self:end}
+    .match .join{grid-area:join;justify-self:end}
+    .match .meta{grid-area:meta;display:flex;gap:16px}
+    .winners{grid-template-columns:1fr}
+  }
+
   /* ---------- responsive ---------- */
   @media (max-width:960px){
     .hero-grid{grid-template-columns:1fr;gap:40px}
@@ -282,7 +322,7 @@
     </a>
     <nav class="nav-links">
       <a href="#games">Games</a>
-      <a href="#how">How it works</a>
+      <a href="#tournaments">Tournaments</a>
       <a href="#pricing">Pricing</a>
       <a href="#rules">Rules</a>
       <a href="#faq">FAQ</a>
@@ -296,7 +336,7 @@
   </div>
   <div class="mobile-menu" id="mobileMenu">
     <a href="#games">Games</a>
-    <a href="#how">How it works</a>
+    <a href="#tournaments">Tournaments</a>
     <a href="#pricing">Pricing</a>
     <a href="#rules">Rules</a>
     <a href="#faq">FAQ</a>
@@ -417,6 +457,79 @@
     </div>
   </section>
 
+
+
+  <!-- TOURNAMENTS -->
+  <section id="tournaments">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Today's schedule</span>
+        <h2>Matches running tonight</h2>
+        <p>Slots close 10 minutes before each match. Times are IST.</p>
+      </div>
+      <div class="matches">
+        <div class="match reveal">
+          <div class="time">07:00<small>PM</small></div>
+          <div class="gname">BGMI<small>Squad &middot; Erangel</small></div>
+          <div class="meta"><div class="kv"><small>Entry</small><b>&#8377;20</b></div><div class="kv"><small>Prize</small><b>&#8377;5,000</b></div></div>
+          <div class="kv"><small>Slots</small><b>22/25</b></div>
+          <div class="state st-fast">Filling fast</div>
+          <a class="join" href="#contact">Register &rarr;</a>
+        </div>
+        <div class="match reveal">
+          <div class="time">08:30<small>PM</small></div>
+          <div class="gname">Free Fire MAX<small>Squad &middot; Bermuda</small></div>
+          <div class="meta"><div class="kv"><small>Entry</small><b>&#8377;20</b></div><div class="kv"><small>Prize</small><b>&#8377;3,000</b></div></div>
+          <div class="kv"><small>Slots</small><b>40/48</b></div>
+          <div class="state st-open">Open</div>
+          <a class="join" href="#contact">Register &rarr;</a>
+        </div>
+        <div class="match reveal">
+          <div class="time">09:00<small>PM</small></div>
+          <div class="gname">Valorant<small>5v5 &middot; Ranked</small></div>
+          <div class="meta"><div class="kv"><small>Entry</small><b>&#8377;50</b></div><div class="kv"><small>Prize</small><b>&#8377;10,000</b></div></div>
+          <div class="kv"><small>Slots</small><b>12/16</b></div>
+          <div class="state st-fast">Filling fast</div>
+          <a class="join" href="#contact">Register &rarr;</a>
+        </div>
+        <div class="match reveal">
+          <div class="time">10:00<small>PM</small></div>
+          <div class="gname">Ludo King<small>1v1 &middot; Casual</small></div>
+          <div class="meta"><div class="kv"><small>Entry</small><b>Free</b></div><div class="kv"><small>Prize</small><b>&#8377;500</b></div></div>
+          <div class="kv"><small>Slots</small><b>60/64</b></div>
+          <div class="state st-free">Free entry</div>
+          <a class="join" href="#contact">Register &rarr;</a>
+        </div>
+        <div class="match reveal">
+          <div class="time">11:00<small>PM</small></div>
+          <div class="gname">Asphalt 9<small>Duel &middot; Time trial</small></div>
+          <div class="meta"><div class="kv"><small>Entry</small><b>&#8377;30</b></div><div class="kv"><small>Prize</small><b>&#8377;2,000</b></div></div>
+          <div class="kv"><small>Slots</small><b>8/16</b></div>
+          <div class="state st-open">Open</div>
+          <a class="join" href="#contact">Register &rarr;</a>
+        </div>
+      </div>
+      <div class="share">
+        <a href="https://wa.me/?text=Royal%20X%20Gaming%20-%20daily%20tournaments%2C%20UPI%20payouts%3A%20https%3A%2F%2Fshrisantkumar786-dotcom.github.io%2FRoyal-X-Gaming-/" target="_blank" rel="noopener">Share this page on WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- WINNERS -->
+  <section id="winners" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="eyebrow">Last night</span>
+        <h2>Winners and payouts</h2>
+        <p>Every payout below was credited within 24 hours.</p>
+      </div>
+      <div class="winners">
+        <div class="win reveal"><span class="avatar">AK</span><div><b>Aryan K.</b><span>BGMI squad</span></div><span class="amt">&#8377;5,000</span></div>
+        <div class="win reveal"><span class="avatar">SR</span><div><b>Sneha R.</b><span>Valorant 5v5</span></div><span class="amt">&#8377;10,000</span></div>
+        <div class="win reveal"><span class="avatar">MV</span><div><b>Manav V.</b><span>Free Fire MAX</span></div><span class="amt">&#8377;3,000</span></div>
+      </div>
+    </div>
+  </section>
 
   <!-- HOW IT WORKS -->
   <section id="how">
@@ -643,6 +756,7 @@
       <div>
         <h4>Play</h4>
         <a href="#games">Games</a>
+        <a href="#tournaments">Tournaments</a>
         <a href="#pricing">Pricing</a>
         <a href="#leaderboard">Leaderboard</a>
       </div>
@@ -661,7 +775,7 @@
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> Royal X Gaming. All rights reserved.</span>
-      <span>Build v1.6 · 06-12-2026</span>
+      <span>Build v1.7 · 06-12-2026</span>
     </div>
   </div>
 </footer>
