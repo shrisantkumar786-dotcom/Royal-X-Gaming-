@@ -218,7 +218,9 @@
   .ci{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
   .ci .doti{width:34px;height:34px;flex:0 0 auto;border-radius:10px;display:grid;place-items:center;background:rgba(255,197,61,.13);border:1px solid rgba(255,197,61,.28);color:var(--gold);font-weight:800;font-size:13px}
   .ci b{display:block;font-size:14px;margin-bottom:2px}
-  .ci span{color:var(--muted);font-size:13.5px}
+  .ci span,.ci a{color:var(--muted);font-size:13.5px}
+  .ci a{color:#ffd479;text-decoration:none;word-break:break-all}
+  .ci a:hover{text-decoration:underline}
   form.contact{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:grid;gap:14px}
   .field{display:grid;gap:6px}
   .field label{font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:#cfc7ea;font-weight:800}
@@ -568,8 +570,8 @@
       </div>
       <div class="contact-grid">
         <div class="contact-info reveal">
-          <div class="ci"><span class="doti">@</span><div><b>Email</b><span>support@royalxgaming.in</span></div></div>
-          <div class="ci"><span class="doti">#</span><div><b>WhatsApp</b><span>+91 00000 00000</span></div></div>
+          <div class="ci"><span class="doti">@</span><div><b>Email</b><a href="mailto:shrisantkumar786@gmail.com">shrisantkumar786@gmail.com</a></div></div>
+          <div class="ci"><span class="doti">#</span><div><b>WhatsApp</b><a href="https://wa.me/918210807925" target="_blank" rel="noopener">+91 82108 07925</a></div></div>
           <div class="ci"><span class="doti">&#8987;</span><div><b>Support hours</b><span>10:00 am to 2:00 am IST, all days</span></div></div>
           <div class="ci"><span class="doti">!</span><div><b>Match disputes</b><span>Report within 30 minutes with a clip</span></div></div>
         </div>
@@ -587,7 +589,7 @@
             <textarea id="cf-msg" name="message" rows="4" placeholder="Match ID, what happened, and any proof link" required></textarea>
           </div>
           <button class="btn btn-primary" type="submit">Send message</button>
-          <p class="form-note" id="formNote">This opens your email app with the message ready to send.</p>
+          <p class="form-note" id="formNote">This opens your email app with the message ready to send. You can also WhatsApp us on +91 82108 07925.</p>
         </form>
       </div>
     </div>
@@ -633,7 +635,7 @@
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> Royal X Gaming. All rights reserved.</span>
-      <span>Build v1.2 · 06-12-2026</span>
+      <span>Build v1.3 · 06-12-2026</span>
     </div>
   </div>
 </footer>
@@ -684,8 +686,8 @@
       }
       const subject = encodeURIComponent('Royal X Gaming - message from ' + name);
       const body = encodeURIComponent(msg + '\n\nFrom: ' + name + ' (' + email + ')');
-      window.location.href = 'mailto:support@royalxgaming.in?subject=' + subject + '&body=' + body;
-      note.textContent = 'Opening your email app. If nothing happens, write to support@royalxgaming.in.';
+      window.location.href = 'mailto:shrisantkumar786@gmail.com?subject=' + subject + '&body=' + body;
+      note.textContent = 'Opening your email app. If nothing happens, write to shrisantkumar786@gmail.com.';
     });
   }
 
