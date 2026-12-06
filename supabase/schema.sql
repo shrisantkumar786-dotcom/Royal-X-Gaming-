@@ -1,0 +1,129 @@
+-- Royal X Gaming - coin system ka database (Supabase / Postgres)
+-- Supabase dashboard -> SQL Editor me yeh poora file run kar dijiye.
+
+-- 1. Users ka profile (Supabase auth se juda hua)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  name text,
+  phone text,
+  upi_id text,
+  created_at timestamptz default now()
+);
+
+-- 2. Har coin movement ka ledger - balance isi se nikalta hai
+create table if not exists public.coin_transactions (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('earn','spend')),
+  reason text not null,
+  coins integer not null check (coins > 0),
+  match_id text,
+  created_at timestamptz default now()
+);
+create index if not exists idx_coin_tx_user on public.coin_transactions(user_id, created_at desc);
+
+-- 3. Store ke items
+create table if not exists public.store_items (
+  id text primary key,
+  name text not null,
+  description text,
+  price_coins integer not null check (price_coins > 0),
+  category text,
+  active boolean default true
+);
+
+-- 4. Kharidari
+create table if not exists public.orders (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  item_id text not null references public.store_items(id),
+  coins_spent integer not null,
+  status text default 'pending' check (status in ('pending','delivered','cancelled')),
+  address text,
+  created_at timestamptz default now()
+);
+
+-- 5. Balance nikalne ka view
+create or replace view public.coin_balance as
+select user_id,
+       coalesce(sum(case when kind = 'earn' then coins else -coins end), 0) as balance
+from public.coin_transactions
+group by user_id;
+
+-- 6. RLS - har user sirf apna data dekhe
+alter table public.profiles enable row level security;
+alter table public.coin_transactions enable row level security;
+alter table public.orders enable row level security;
+alter table public.store_items enable row level security;
+
+create policy "own profile" on public.profiles
+  for all using (auth.uid() = id) with check (auth.uid() = id);
+
+create policy "own coins read" on public.coin_transactions
+  for select using (auth.uid() = user_id);
+
+create policy "own orders" on public.orders
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "store items public" on public.store_items
+  for select using (active);
+
+-- 7. Coin dene ka function - sirf server/edge function se chalayein
+create or replace function public.grant_coins(p_user uuid, p_reason text, p_coins int, p_match text default null)
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  earned_today int;
+begin
+  select coalesce(sum(coins),0) into earned_today
+  from public.coin_transactions
+  where user_id = p_user and kind = 'earn' and created_at::date = current_date;
+
+  if earned_today + p_coins > 500 then
+    raise exception 'Daily coin limit (500) cross ho gayi';
+  end if;
+
+  insert into public.coin_transactions(user_id, kind, reason, coins, match_id)
+  values (p_user, 'earn', p_reason, p_coins, p_match);
+end;
+$$;
+
+-- 8. Kharidne ka function - balance check ke saath
+create or replace function public.buy_item(p_item text)
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_price int;
+  v_balance int;
+begin
+  select price_coins into v_price from public.store_items where id = p_item and active;
+  if v_price is null then raise exception 'Item nahi mila'; end if;
+
+  select coalesce(sum(case when kind='earn' then coins else -coins end),0)
+  into v_balance from public.coin_transactions where user_id = v_user;
+
+  if v_balance < v_price then raise exception 'Coin kam hain'; end if;
+
+  insert into public.coin_transactions(user_id, kind, reason, coins)
+  values (v_user, 'spend', 'Bought: ' || p_item, v_price);
+
+  insert into public.orders(user_id, item_id, coins_spent) values (v_user, p_item, v_price);
+end;
+$$;
+
+-- 9. Shuruaati store items
+insert into public.store_items (id, name, description, price_coins, category) values
+  ('pass20','Rs 20 match ka free entry','Ek paid match free',500,'entry'),
+  ('pass50','Rs 50 match ka free entry','Ek paid match free',1200,'entry'),
+  ('coupon50','Rs 50 off coupon','Min Rs 200 entry, 30 din valid',1000,'coupon'),
+  ('frame','Royal avatar frame','Profile par chamakta frame',800,'profile'),
+  ('theme','Gold theme','App ka rang badlo',300,'profile'),
+  ('crown','Weekly Crown ticket','Season finale ka seat',2500,'tournament'),
+  ('boost','Double coin booster','1 din ke liye 2x coin',800,'booster'),
+  ('merch','RX T-shirt','Delivery 7-10 din',8000,'merch')
+on conflict (id) do nothing;
