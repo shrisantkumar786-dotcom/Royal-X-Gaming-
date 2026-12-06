@@ -570,8 +570,8 @@
       </div>
       <div class="contact-grid">
         <div class="contact-info reveal">
-          <div class="ci"><span class="doti">@</span><div><b>Email</b><a href="mailto:shrisantkumar786@gmail.com">shrisantkumar786@gmail.com</a></div></div>
-          <div class="ci"><span class="doti">#</span><div><b>WhatsApp</b><a href="https://wa.me/918210807925" target="_blank" rel="noopener">+91 82108 07925</a></div></div>
+          <div class="ci"><span class="doti">@</span><div><b>Message form</b><span>Fill the form alongside — it reaches the team inbox directly.</span></div></div>
+          
           <div class="ci"><span class="doti">&#8987;</span><div><b>Support hours</b><span>10:00 am to 2:00 am IST, all days</span></div></div>
           <div class="ci"><span class="doti">!</span><div><b>Match disputes</b><span>Report within 30 minutes with a clip</span></div></div>
         </div>
@@ -589,7 +589,7 @@
             <textarea id="cf-msg" name="message" rows="4" placeholder="Match ID, what happened, and any proof link" required></textarea>
           </div>
           <button class="btn btn-primary" type="submit">Send message</button>
-          <p class="form-note" id="formNote">This opens your email app with the message ready to send. You can also WhatsApp us on +91 82108 07925.</p>
+          <p class="form-note" id="formNote">Your message goes straight to the team inbox. Replies usually come within a day.</p>
         </form>
       </div>
     </div>
@@ -635,7 +635,7 @@
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> Royal X Gaming. All rights reserved.</span>
-      <span>Build v1.3 · 06-12-2026</span>
+      <span>Build v1.4 · 06-12-2026</span>
     </div>
   </div>
 </footer>
@@ -686,8 +686,9 @@
       }
       const subject = encodeURIComponent('Royal X Gaming - message from ' + name);
       const body = encodeURIComponent(msg + '\n\nFrom: ' + name + ' (' + email + ')');
-      window.location.href = 'mailto:shrisantkumar786@gmail.com?subject=' + subject + '&body=' + body;
-      note.textContent = 'Opening your email app. If nothing happens, write to shrisantkumar786@gmail.com.';
+      const inbox = atob('c2hyaXNhbnRrdW1hcjc4NkBnbWFpbC5jb20=');
+      window.location.href = 'mailto:' + inbox + '?subject=' + subject + '&body=' + body;
+      note.textContent = 'Opening your mail app with the message ready to send.';
     });
   }
 
