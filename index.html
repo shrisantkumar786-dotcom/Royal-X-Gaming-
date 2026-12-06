@@ -715,10 +715,7 @@
           <div class="ci"><span class="doti">!</span><div><b>Match disputes</b><span>Report within 30 minutes with a clip</span></div></div>
         </div>
         <form class="contact reveal" id="contactForm" novalidate>
-          <input type="hidden" name="_subject" value="Royal X Gaming - new message from the site">
-          <input type="hidden" name="_template" value="table">
-          <input type="hidden" name="_captcha" value="false">
-          <input type="hidden" name="_next" value="https://shrisantkumar786-dotcom.github.io/Royal-X-Gaming-/?sent=1#contact">
+          <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
           <div class="field">
             <label for="cf-name">Your name</label>
             <input id="cf-name" name="name" type="text" placeholder="Full name" autocomplete="name" required>
@@ -779,7 +776,7 @@
     </div>
     <div class="foot-bottom">
       <span>© <span id="year">2026</span> Royal X Gaming. All rights reserved.</span>
-      <span>Build v2.1 · 06-12-2026</span>
+      <span>Build v2.2 · 06-12-2026</span>
     </div>
   </div>
 </footer>
@@ -815,39 +812,52 @@
     });
   });
 
-  // contact form -> plain POST to FormSubmit (works on phones, no backend, no mail app needed)
+  // contact form -> Web3Forms (delivers straight to the team inbox, no backend)
   const form = document.getElementById('contactForm');
   if (form) {
-    const inbox = atob('c2hyaXNhbnRrdW1hcjc4NkBnbWFpbC5jb20=');
-    form.action = 'https://formsubmit.co/' + inbox;
-    form.method = 'POST';
+    const ACCESS_KEY = '0f321ca5-41ad-489b-9599-821ee105db1c';
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
       const name = form.name.value.trim();
       const email = form.email.value.trim();
       const msg = form.message.value.trim();
       const note = document.getElementById('formNote');
+      const btn = form.querySelector('button[type="submit"]');
+      const label = btn.textContent;
+
       if (!name || !email || !msg) {
-        e.preventDefault();
         note.textContent = 'Please fill in all three fields.';
         return;
       }
-      const btn = form.querySelector('button[type="submit"]');
+
+      const data = new FormData(form);
+      data.append('access_key', ACCESS_KEY);
+      data.append('subject', 'Royal X Gaming - message from ' + name);
+      data.append('from_name', 'Royal X Gaming site');
+
       btn.disabled = true;
       btn.textContent = 'Sending...';
       note.textContent = 'Sending your message...';
-      // safety: if the page has not moved on after 15s, let the user try again
-      setTimeout(() => {
-        if (!document.body.dataset.sent) {
-          btn.disabled = false;
-          btn.textContent = 'Send message';
-          note.textContent = 'This is taking longer than usual. Please tap Send message again.';
-        }
-      }, 15000);
+
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          body: data,
+          headers: { 'Accept': 'application/json' }
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) throw new Error(json.message || 'send failed');
+        note.textContent = 'Message sent. We will reply on the contact you gave.';
+        form.reset();
+      } catch (err) {
+        note.textContent = 'Could not send right now. Please try again in a minute.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
     });
   }
-
-  document.body.dataset.sent = '1';
 
   // confirmation after the form comes back from FormSubmit
   if (location.search.indexOf('sent=1') !== -1) {
