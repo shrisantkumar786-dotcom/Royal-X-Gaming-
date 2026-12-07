@@ -100,6 +100,8 @@
 </div></main>
 <footer><div class="wrap">&copy; 2026 Royal X Gaming &middot; Build v2.7</div></footer>
 
+<script src="js/rx-config.js"></script>
+<script src="js/rx-backend.js"></script>
 <script>
   var KEY_COINS = 'rx_coins';
   var KEY_LOG = 'rx_coin_log';
@@ -159,6 +161,16 @@
       upi: document.getElementById('p-upi').value.trim()
     };
     localStorage.setItem(KEY_PROFILE, JSON.stringify(p));
+
+    if (window.RXBackend && RXBackend.isConfigured() && RXBackend.token()) {
+      RXBackend.saveProfile({ name: p.name, phone: p.phone, upi_id: p.upi })
+        .then(function () {
+          document.getElementById('hint').textContent = 'Details server par bhi save ho gayi.';
+        })
+        .catch(function (e) {
+          document.getElementById('hint').textContent = 'Server par save nahi hua: ' + e.message;
+        });
+    }
     var hint = document.getElementById('hint');
     var status = document.getElementById('status');
 

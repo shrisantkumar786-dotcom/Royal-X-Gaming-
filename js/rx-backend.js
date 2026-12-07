@@ -54,6 +54,22 @@
     return d;
   }
 
+  async function me() {
+    if (!token()) return null;
+    try { return await api('/auth/v1/user'); } catch (e) { return null; }
+  }
+
+  async function saveProfile(data) {
+    var user = await me();
+    if (!user || !user.id) throw new Error('login nahi hai');
+    var body = Object.assign({ id: user.id }, data);
+    return api('/rest/v1/profiles', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify(body)
+    });
+  }
+
   async function balance() {
     var rows = await api('/rest/v1/coin_balance?select=balance');
     return rows && rows.length ? Number(rows[0].balance) : 0;
@@ -75,6 +91,8 @@
     sendOtp: sendOtp,
     anonymousLogin: anonymousLogin,
     verifyOtp: verifyOtp,
+    me: me,
+    saveProfile: saveProfile,
     balance: balance,
     history: history,
     buy: buy

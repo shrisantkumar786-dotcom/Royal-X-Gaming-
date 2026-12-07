@@ -78,6 +78,7 @@
       <span>1 coin = Rs 0.05</span>
     </div>
     <div class="level" id="lvl">Rookie</div>
+    <div class="level" id="who" style="margin-top:8px"></div>
   </div>
 
   <h2>Kamaane ke tarike</h2>
@@ -261,6 +262,21 @@
   var lvlEl = document.getElementById('lvl');
   var btn = document.getElementById('claimDaily');
   if (btn) { btn.disabled = true; btn.textContent = 'Server'; }
+
+  var whoEl = document.getElementById('who');
+  if (whoEl) {
+    RXBackend.me().then(function (u) {
+      if (!u) return;
+      whoEl.innerHTML = 'Login: ' + (u.email || 'anonymous user') +
+        ' &middot; <a href="#" id="logoutLink">Logout</a>';
+      var lk = document.getElementById('logoutLink');
+      if (lk) lk.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        RXBackend.logout();
+        location.href = 'login.html';
+      });
+    });
+  }
 
   RXBackend.balance().then(function (b) {
     balEl.innerHTML = Number(b).toLocaleString('en-IN') + ' <span>coins</span>';
