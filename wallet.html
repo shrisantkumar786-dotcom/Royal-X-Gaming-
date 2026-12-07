@@ -55,6 +55,9 @@
   .tabs a.on{background:rgba(255,197,61,.15);border-color:rgba(255,197,61,.4);color:var(--gold)}
   #who:empty{display:none}
 </style>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#08060f" />
+<link rel="apple-touch-icon" href="play/icon-180.png" />
 </head>
 <body>
 <header><div class="wrap nav">
@@ -331,6 +334,13 @@
     logEl.innerHTML = '<div class="empty">Server se history nahi aayi: ' + e.message + '</div>';
   });
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
