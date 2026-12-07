@@ -17,7 +17,7 @@
   }
   function base() { return CFG.url.replace(/\/+$/, ''); }
 
-  async function api(path, opts) {
+  async function api(path, opts, isRetry) {
     opts = opts || {};
     var headers = Object.assign({
       'apikey': CFG.anonKey,
@@ -29,6 +29,22 @@
       headers: headers,
       body: opts.body
     });
+
+    // session purana ho gaya ho to bina token ke dobara koshish kariye
+    if (res.status === 401 && token() && !isRetry) {
+      delete headers['Authorization'];
+      var res2 = await fetch(base() + path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body
+      });
+      if (res2.ok) {
+        var txt2 = await res2.text();
+        try { return txt2 ? JSON.parse(txt2) : null; } catch (e) { return txt2; }
+      }
+      logout();
+      throw new Error('Login expire ho gaya - dobara login kariye');
+    }
     var txt = await res.text();
     var data = null;
     try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
