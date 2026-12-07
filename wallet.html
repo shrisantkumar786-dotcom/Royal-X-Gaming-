@@ -265,7 +265,9 @@
   RXBackend.balance().then(function (b) {
     balEl.innerHTML = Number(b).toLocaleString('en-IN') + ' <span>coins</span>';
     lvlEl.textContent = level(b) + ' level - server se';
-  }).catch(function () {});
+  }).catch(function (e) {
+    lvlEl.textContent = 'Server error: ' + e.message;
+  });
 
   RXBackend.history().then(function (rows) {
     if (!rows || !rows.length) {
@@ -279,7 +281,9 @@
       return '<div class="item"><div><b>' + r.reason + '</b><small>' + when + '</small></div>' +
         '<div class="' + (v > 0 ? 'plus' : 'minus') + '">' + (v > 0 ? '+' : '') + v + '</div></div>';
     }).join('');
-  }).catch(function () {});
+  }).catch(function (e) {
+    logEl.innerHTML = '<div class="empty">Server se history nahi aayi: ' + e.message + '</div>';
+  });
 })();
 </script>
 </body>
