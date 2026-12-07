@@ -145,3 +145,59 @@ grant select, insert on public.coin_transactions to authenticated;
 grant select, insert, update on public.profiles to authenticated;
 grant select, insert on public.orders to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+
+
+-- 11. Daily login bonus - server par ek din me ek baar
+create or replace function public.claim_daily()
+returns int
+language plpgsql
+security definer
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_last date;
+  v_today int;
+begin
+  if v_user is null then raise exception 'login nahi hai'; end if;
+
+  select max(created_at)::date into v_last
+  from public.coin_transactions
+  where user_id = v_user and reason = 'Daily login';
+
+  if v_last = current_date then
+    raise exception 'Aaj ka bonus mil chuka hai';
+  end if;
+
+  select coalesce(sum(coins),0) into v_today
+  from public.coin_transactions
+  where user_id = v_user and kind = 'earn' and created_at::date = current_date;
+
+  if v_today + 10 > 500 then
+    raise exception 'Daily limit (500) cross ho gayi';
+  end if;
+
+  insert into public.coin_transactions(user_id, kind, reason, coins)
+  values (v_user, 'earn', 'Daily login', 10);
+
+  return 10;
+end;
+$$;
+
+grant execute on function public.claim_daily() to authenticated;
+
+-- 12. Leaderboard - top players
+create or replace function public.top_players(p_limit int default 20)
+returns table(name text, coins bigint)
+language sql
+security definer
+as $$
+  select coalesce(p.name, 'Player') as name,
+         coalesce(sum(case when t.kind = 'earn' then t.coins else -t.coins end), 0)::bigint as coins
+  from public.coin_transactions t
+  left join public.profiles p on p.id = t.user_id
+  group by p.name, t.user_id
+  order by coins desc
+  limit p_limit;
+$$;
+
+grant execute on function public.top_players(int) to anon, authenticated;

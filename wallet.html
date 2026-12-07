@@ -64,7 +64,7 @@
 
   <div class="tabs">
     <a class="on" href="wallet.html">Wallet</a>
-    <a href="store.html">Store</a>
+    <a href="leaderboard.html">Ranks</a><a href="store.html">Store</a>
   </div>
 
   <h1>My coins</h1>
@@ -261,7 +261,21 @@
   var logEl = document.getElementById('log');
   var lvlEl = document.getElementById('lvl');
   var btn = document.getElementById('claimDaily');
-  if (btn) { btn.disabled = true; btn.textContent = 'Server'; }
+  if (btn) {
+    btn.textContent = 'Claim';
+    btn.disabled = false;
+    btn.addEventListener('click', function () {
+      btn.disabled = true;
+      btn.textContent = '...';
+      RXBackend.claimDaily().then(function () {
+        location.reload();
+      }).catch(function (e) {
+        btn.textContent = 'Claim';
+        btn.disabled = false;
+        alert(e.message);
+      });
+    });
+  }
 
   var whoEl = document.getElementById('who');
   if (whoEl) {

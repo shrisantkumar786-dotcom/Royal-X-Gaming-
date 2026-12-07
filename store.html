@@ -171,6 +171,13 @@
     balEl.textContent = Number(b).toLocaleString('en-IN');
   }).catch(function () {});
 
+  RXBackend.ownedItems().then(function (ids) {
+    ids.forEach(function (id) {
+      if (typeof owned !== 'undefined') owned[id] = true;
+    });
+    if (typeof render === 'function') render();
+  }).catch(function () {});
+
   window.buy = function (id) {
     RXBackend.buy(id).then(function () {
       location.reload();

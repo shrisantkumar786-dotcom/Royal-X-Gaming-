@@ -79,6 +79,19 @@
     return api('/rest/v1/coin_transactions?select=reason,coins,kind,created_at&order=created_at.desc&limit=40');
   }
 
+  async function claimDaily() {
+    return api('/rest/v1/rpc/claim_daily', { method: 'POST', body: '{}' });
+  }
+
+  async function ownedItems() {
+    var rows = await api('/rest/v1/orders?select=item_id,status&limit=100');
+    return (rows || []).map(function (r) { return r.item_id; });
+  }
+
+  async function topPlayers(limit) {
+    return api('/rest/v1/rpc/top_players', { method: 'POST', body: JSON.stringify({ p_limit: limit || 20 }) });
+  }
+
   async function buy(itemId) {
     return api('/rest/v1/rpc/buy_item', { method: 'POST', body: JSON.stringify({ p_item: itemId }) });
   }
@@ -95,6 +108,9 @@
     saveProfile: saveProfile,
     balance: balance,
     history: history,
+    claimDaily: claimDaily,
+    ownedItems: ownedItems,
+    topPlayers: topPlayers,
     buy: buy
   };
 })();
