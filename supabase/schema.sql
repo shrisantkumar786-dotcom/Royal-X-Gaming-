@@ -131,3 +131,13 @@ insert into public.store_items (id, name, description, price_coins, category) va
   ('boost','Double coin booster','1 din ke liye 2x coin',800,'booster'),
   ('merch','RX T-shirt','Delivery 7-10 din',8000,'merch')
 on conflict (id) do nothing;
+
+
+-- 10. Permissions - app se read/write ke liye zaroori grants
+grant usage on schema public to anon, authenticated;
+grant select on public.coin_balance to anon, authenticated;
+grant select on public.store_items to anon, authenticated;
+grant select, insert on public.coin_transactions to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert on public.orders to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
