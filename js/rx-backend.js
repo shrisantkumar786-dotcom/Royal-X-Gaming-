@@ -21,9 +21,9 @@
     opts = opts || {};
     var headers = Object.assign({
       'apikey': CFG.anonKey,
-      'Authorization': 'Bearer ' + (token() || CFG.anonKey),
       'Content-Type': 'application/json'
     }, opts.headers || {});
+    if (token()) headers['Authorization'] = 'Bearer ' + token();
     var res = await fetch(base() + path, {
       method: opts.method || 'GET',
       headers: headers,
