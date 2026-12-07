@@ -67,6 +67,17 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 progress.visibility = View.GONE
             }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true) {
+                    progress.visibility = View.GONE
+                    view?.loadDataWithBaseURL(null, offlineHtml(), "text/html", "UTF-8", null)
+                }
+            }
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -81,6 +92,17 @@ class MainActivity : AppCompatActivity() {
         } else {
             webView.restoreState(savedInstanceState)
         }
+    }
+
+    private fun offlineHtml(): String {
+        return "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+            "<style>body{margin:0;background:#08060f;color:#f4f1ff;font-family:sans-serif;display:flex;" +
+            "align-items:center;justify-content:center;height:100vh;text-align:center}" +
+            "h1{font-size:20px;margin:0 0 8px}p{color:#a79fc4;font-size:14px;margin:0 0 18px}" +
+            "a{display:inline-block;padding:12px 22px;border-radius:999px;background:#ffc53d;color:#20160a;" +
+            "font-weight:800;text-decoration:none}</style></head><body><div>" +
+            "<h1>Internet nahi hai</h1><p>Connection check karke dobara try kariye.</p>" +
+            "<a href='" + startUrl + "'>Retry</a></div></body></html>"
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
