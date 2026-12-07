@@ -300,10 +300,7 @@
   });
 
   RXBackend.history().then(function (rows) {
-    if (!rows || !rows.length) {
-      logEl.innerHTML = '<div class="empty">Abhi koi transaction nahi.</div>';
-      return;
-    }
+    rows = rows || [];
     var now = new Date();
     var daySum = 0, monSum = 0;
     rows.forEach(function (r) {
@@ -316,6 +313,11 @@
     var monthEl = document.getElementById('month');
     if (todayEl) todayEl.textContent = Number(daySum).toLocaleString('en-IN');
     if (monthEl) monthEl.textContent = Number(monSum).toLocaleString('en-IN');
+
+    if (!rows.length) {
+      logEl.innerHTML = '<div class="empty">Abhi koi transaction nahi.</div>';
+      return;
+    }
 
     logEl.innerHTML = rows.map(function (r) {
       var v = r.kind === 'earn' ? r.coins : -r.coins;
