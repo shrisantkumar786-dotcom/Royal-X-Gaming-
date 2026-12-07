@@ -37,6 +37,7 @@
     <label for="email">Email</label>
     <input id="email" type="email" placeholder="you@example.com" autocomplete="email" />
     <button id="sendBtn">Code bhejiye</button>
+    <button class="ghost" id="anonBtn">Bina email ke login (anonymous)</button>
     <p class="note" id="note1"></p>
   </div>
 
@@ -91,6 +92,17 @@
       setTimeout(function () { location.href = 'wallet.html'; }, 900);
     } catch (e) {
       note2.textContent = 'Code galat lag raha hai: ' + e.message;
+    }
+  });
+
+  document.getElementById('anonBtn').addEventListener('click', async function () {
+    note1.textContent = 'Login kar rahe hain...';
+    try {
+      await RXBackend.anonymousLogin();
+      note1.innerHTML = '<span class="ok">Login ho gaya.</span> Wallet par ja rahe hain...';
+      setTimeout(function () { location.href = 'wallet.html'; }, 900);
+    } catch (e) {
+      note1.textContent = 'Nahi ho paya: ' + e.message + ' (Supabase me anonymous login on karna hoga)';
     }
   });
 

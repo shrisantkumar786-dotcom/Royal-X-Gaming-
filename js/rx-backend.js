@@ -48,6 +48,12 @@
     return d;
   }
 
+  async function anonymousLogin() {
+    var d = await api('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {}, gotrue_meta_security: {} }) });
+    if (d && d.access_token) saveSession(d.access_token, d.user);
+    return d;
+  }
+
   async function balance() {
     var rows = await api('/rest/v1/coin_balance?select=balance');
     return rows && rows.length ? Number(rows[0].balance) : 0;
@@ -67,6 +73,7 @@
     user: user,
     logout: logout,
     sendOtp: sendOtp,
+    anonymousLogin: anonymousLogin,
     verifyOtp: verifyOtp,
     balance: balance,
     history: history,
