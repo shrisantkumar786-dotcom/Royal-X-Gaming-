@@ -169,7 +169,11 @@
   var balEl = document.getElementById('bal');
   RXBackend.balance().then(function (b) {
     balEl.textContent = Number(b).toLocaleString('en-IN');
-  }).catch(function () {});
+  }).catch(function (e) {
+    balEl.textContent = '?';
+    var sub = document.querySelector('.sub');
+    if (sub) sub.innerHTML = 'Balance server se nahi aaya: ' + e.message;
+  });
 
   RXBackend.ownedItems().then(function (ids) {
     ids.forEach(function (id) {
