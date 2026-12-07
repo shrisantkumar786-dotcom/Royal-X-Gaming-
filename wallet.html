@@ -249,5 +249,38 @@
 </script>
 
 <footer><div class="wrap">&copy; 2026 Royal X Gaming &middot; Build v2.7</div></footer>
+
+<script src="js/rx-config.js"></script>
+<script src="js/rx-backend.js"></script>
+<script>
+(function () {
+  if (!window.RXBackend || !RXBackend.isConfigured() || !RXBackend.token()) return;
+
+  var balEl = document.getElementById('bal');
+  var logEl = document.getElementById('log');
+  var lvlEl = document.getElementById('lvl');
+  var btn = document.getElementById('claimDaily');
+  if (btn) { btn.disabled = true; btn.textContent = 'Server'; }
+
+  RXBackend.balance().then(function (b) {
+    balEl.innerHTML = Number(b).toLocaleString('en-IN') + ' <span>coins</span>';
+    lvlEl.textContent = level(b) + ' level - server se';
+  }).catch(function () {});
+
+  RXBackend.history().then(function (rows) {
+    if (!rows || !rows.length) {
+      logEl.innerHTML = '<div class="empty">Abhi koi transaction nahi.</div>';
+      return;
+    }
+    logEl.innerHTML = rows.map(function (r) {
+      var v = r.kind === 'earn' ? r.coins : -r.coins;
+      var d = new Date(r.created_at);
+      var when = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      return '<div class="item"><div><b>' + r.reason + '</b><small>' + when + '</small></div>' +
+        '<div class="' + (v > 0 ? 'plus' : 'minus') + '">' + (v > 0 ? '+' : '') + v + '</div></div>';
+    }).join('');
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>

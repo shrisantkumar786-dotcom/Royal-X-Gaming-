@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Login - Royal X Gaming</title>
+<style>
+  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.1);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--green:#22c55e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:520px;margin:0 auto;padding:26px 18px 60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px;margin-bottom:26px}
+  .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:14px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),#8b5cf6)}
+  .x{color:var(--gold)}
+  h1{font-size:23px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  label{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;font-weight:800;color:#cfc7ea;margin-bottom:6px}
+  input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--text);font:inherit;font-size:15px;margin-bottom:14px}
+  input:focus{outline:none;border-color:rgba(255,197,61,.6)}
+  button{width:100%;padding:14px;border-radius:12px;border:0;font-size:15px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
+  button.ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line);margin-top:10px}
+  button:disabled{opacity:.5}
+  .note{color:var(--muted);font-size:12.5px;margin:12px 0 0}
+  .ok{color:var(--green);font-weight:800}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="mark">RX</span>ROYAL <span class="x">X</span> GAMING</div>
+
+  <h1>Login</h1>
+  <p class="sub">Email par 6 digit ka code aayega - password ki zarurat nahi.</p>
+
+  <div class="card" id="step1">
+    <label for="email">Email</label>
+    <input id="email" type="email" placeholder="you@example.com" autocomplete="email" />
+    <button id="sendBtn">Code bhejiye</button>
+    <p class="note" id="note1"></p>
+  </div>
+
+  <div class="card hide" id="step2" style="margin-top:14px">
+    <label for="code">Email par aaya code</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="8" placeholder="123456" />
+    <button id="verifyBtn">Login</button>
+    <button class="ghost" id="backBtn">Email badliye</button>
+    <p class="note" id="note2"></p>
+  </div>
+
+  <p class="note" id="modeNote"></p>
+</div>
+
+<script src="js/rx-config.js"></script>
+<script src="js/rx-backend.js"></script>
+<script>
+(function () {
+  var step1 = document.getElementById('step1');
+  var step2 = document.getElementById('step2');
+  var note1 = document.getElementById('note1');
+  var note2 = document.getElementById('note2');
+  var emailEl = document.getElementById('email');
+  var codeEl = document.getElementById('code');
+  var modeNote = document.getElementById('modeNote');
+
+  if (!window.RXBackend || !RXBackend.isConfigured()) {
+    modeNote.textContent = 'Backend abhi set nahi hai - demo mode chal raha hai. Login ki zarurat nahi.';
+  }
+
+  document.getElementById('sendBtn').addEventListener('click', async function () {
+    var email = emailEl.value.trim();
+    if (!email) { note1.textContent = 'Pehle email likhiye.'; return; }
+    note1.textContent = 'Code bhej rahe hain...';
+    try {
+      await RXBackend.sendOtp(email);
+      step2.classList.remove('hide');
+      note1.textContent = 'Code bhej diya. Email dekhiye.';
+    } catch (e) {
+      note1.textContent = 'Nahi bhej paye: ' + e.message;
+    }
+  });
+
+  document.getElementById('verifyBtn').addEventListener('click', async function () {
+    var email = emailEl.value.trim();
+    var code = codeEl.value.trim();
+    if (!code) { note2.textContent = 'Code likhiye.'; return; }
+    note2.textContent = 'Check kar rahe hain...';
+    try {
+      await RXBackend.verifyOtp(email, code);
+      note2.innerHTML = '<span class="ok">Login ho gaya.</span> Wallet par ja rahe hain...';
+      setTimeout(function () { location.href = 'wallet.html'; }, 900);
+    } catch (e) {
+      note2.textContent = 'Code galat lag raha hai: ' + e.message;
+    }
+  });
+
+  document.getElementById('backBtn').addEventListener('click', function () {
+    step2.classList.add('hide');
+    note1.textContent = '';
+  });
+})();
+</script>
+</body>
+</html>

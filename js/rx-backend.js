@@ -1,0 +1,75 @@
+(function () {
+  var CFG = window.RX_SUPABASE || { url: '', anonKey: '' };
+  var TKEY = 'rx_token', UKEY = 'rx_user';
+
+  function isConfigured() { return !!(CFG.url && CFG.anonKey); }
+  function token() { return localStorage.getItem(TKEY) || ''; }
+  function user() {
+    try { return JSON.parse(localStorage.getItem(UKEY) || 'null'); } catch (e) { return null; }
+  }
+  function saveSession(t, u) {
+    localStorage.setItem(TKEY, t);
+    localStorage.setItem(UKEY, JSON.stringify(u || {}));
+  }
+  function logout() {
+    localStorage.removeItem(TKEY);
+    localStorage.removeItem(UKEY);
+  }
+  function base() { return CFG.url.replace(/\/+$/, ''); }
+
+  async function api(path, opts) {
+    opts = opts || {};
+    var headers = Object.assign({
+      'apikey': CFG.anonKey,
+      'Authorization': 'Bearer ' + (token() || CFG.anonKey),
+      'Content-Type': 'application/json'
+    }, opts.headers || {});
+    var res = await fetch(base() + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body
+    });
+    var txt = await res.text();
+    var data = null;
+    try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+    if (!res.ok) {
+      throw new Error((data && (data.msg || data.message || data.error_description)) || ('HTTP ' + res.status));
+    }
+    return data;
+  }
+
+  async function sendOtp(email) {
+    return api('/auth/v1/otp', { method: 'POST', body: JSON.stringify({ email: email, create_user: true }) });
+  }
+
+  async function verifyOtp(email, code) {
+    var d = await api('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ email: email, token: code, type: 'email' }) });
+    if (d && d.access_token) saveSession(d.access_token, d.user);
+    return d;
+  }
+
+  async function balance() {
+    var rows = await api('/rest/v1/coin_balance?select=balance');
+    return rows && rows.length ? Number(rows[0].balance) : 0;
+  }
+
+  async function history() {
+    return api('/rest/v1/coin_transactions?select=reason,coins,kind,created_at&order=created_at.desc&limit=40');
+  }
+
+  async function buy(itemId) {
+    return api('/rest/v1/rpc/buy_item', { method: 'POST', body: JSON.stringify({ p_item: itemId }) });
+  }
+
+  window.RXBackend = {
+    isConfigured: isConfigured,
+    token: token,
+    user: user,
+    logout: logout,
+    sendOtp: sendOtp,
+    verifyOtp: verifyOtp,
+    balance: balance,
+    history: history,
+    buy: buy
+  };
+})();

@@ -159,5 +159,26 @@
 </script>
 
 <footer><div class="wrap">&copy; 2026 Royal X Gaming &middot; Build v2.7</div></footer>
+
+<script src="js/rx-config.js"></script>
+<script src="js/rx-backend.js"></script>
+<script>
+(function () {
+  if (!window.RXBackend || !RXBackend.isConfigured() || !RXBackend.token()) return;
+
+  var balEl = document.getElementById('bal');
+  RXBackend.balance().then(function (b) {
+    balEl.textContent = Number(b).toLocaleString('en-IN');
+  }).catch(function () {});
+
+  window.buy = function (id) {
+    RXBackend.buy(id).then(function () {
+      location.reload();
+    }).catch(function (e) {
+      alert('Kharidari nahi ho payi: ' + e.message);
+    });
+  };
+})();
+</script>
 </body>
 </html>

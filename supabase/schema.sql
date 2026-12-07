@@ -44,7 +44,8 @@ create table if not exists public.orders (
 );
 
 -- 5. Balance nikalne ka view
-create or replace view public.coin_balance as
+create or replace view public.coin_balance
+with (security_invoker = true) as
 select user_id,
        coalesce(sum(case when kind = 'earn' then coins else -coins end), 0) as balance
 from public.coin_transactions
@@ -89,6 +90,9 @@ begin
   values (p_user, 'earn', p_reason, p_coins, p_match);
 end;
 $$;
+
+-- 7b. grant_coins sirf server se chale - public key se nahi
+revoke execute on function public.grant_coins(uuid, text, int, text) from anon, authenticated;
 
 -- 8. Kharidne ka function - balance check ke saath
 create or replace function public.buy_item(p_item text)
