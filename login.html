@@ -64,6 +64,24 @@
   var codeEl = document.getElementById('code');
   var modeNote = document.getElementById('modeNote');
 
+  // magic link se aane wala token handle kariye (#access_token=...)
+  (function () {
+    var h = location.hash || '';
+    if (h.indexOf('access_token=') !== -1) {
+      var params = {};
+      h.substring(1).split('&').forEach(function (kv) {
+        var i = kv.indexOf('=');
+        if (i > 0) params[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+      });
+      if (params.access_token) {
+        localStorage.setItem('rx_token', params.access_token);
+        localStorage.setItem('rx_user', JSON.stringify({ email: params.email || '' }));
+        location.replace('wallet.html');
+        return;
+      }
+    }
+  })();
+
   if (!window.RXBackend || !RXBackend.isConfigured()) {
     modeNote.textContent = 'Backend abhi set nahi hai - demo mode chal raha hai. Login ki zarurat nahi.';
   }
