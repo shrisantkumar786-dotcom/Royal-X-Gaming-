@@ -57,15 +57,19 @@ alter table public.coin_transactions enable row level security;
 alter table public.orders enable row level security;
 alter table public.store_items enable row level security;
 
+drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles
   for all using (auth.uid() = id) with check (auth.uid() = id);
 
+drop policy if exists "own coins read" on public.coin_transactions;
 create policy "own coins read" on public.coin_transactions
   for select using (auth.uid() = user_id);
 
+drop policy if exists "own orders" on public.orders;
 create policy "own orders" on public.orders
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+drop policy if exists "store items public" on public.store_items;
 create policy "store items public" on public.store_items
   for select using (active);
 
