@@ -274,6 +274,19 @@
       logEl.innerHTML = '<div class="empty">Abhi koi transaction nahi.</div>';
       return;
     }
+    var now = new Date();
+    var daySum = 0, monSum = 0;
+    rows.forEach(function (r) {
+      if (r.kind !== 'earn') return;
+      var d = new Date(r.created_at);
+      if (d.toDateString() === now.toDateString()) daySum += Number(r.coins);
+      if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) monSum += Number(r.coins);
+    });
+    var todayEl = document.getElementById('today');
+    var monthEl = document.getElementById('month');
+    if (todayEl) todayEl.textContent = Number(daySum).toLocaleString('en-IN');
+    if (monthEl) monthEl.textContent = Number(monSum).toLocaleString('en-IN');
+
     logEl.innerHTML = rows.map(function (r) {
       var v = r.kind === 'earn' ? r.coins : -r.coins;
       var d = new Date(r.created_at);
