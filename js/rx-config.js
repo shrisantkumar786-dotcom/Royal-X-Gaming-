@@ -1,7 +1,6 @@
-// Supabase ki settings.
-// Jab aapka project taiyar ho jaye, neeche url aur anonKey bhar dijiye.
-// Khaali chhodne par site demo mode me chalti hai (coins phone me save hote hain).
+// Supabase settings - Royal X Gaming
+// Publishable key public hoti hai, isliye site me rakhna safe hai.
 window.RX_SUPABASE = {
-  url: '',
-  anonKey: ''
+  url: 'https://eldedapepnwipvzurizc.supabase.co',
+  anonKey: 'sb_publishable_R80FddEbsXGmXXScbc7cWw_FHV1gnFR'
 };
