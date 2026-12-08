@@ -52,6 +52,7 @@
     <input id="password" type="password" placeholder="kam se kam 6 akshar" autocomplete="current-password" />
 
     <button id="mainBtn">Login kariye</button>
+    <div id="sessionBox" class="note hide" style="margin-bottom:12px"></div>
     <button class="ghost" id="googleBtn">Google se login kariye</button>
     <button class="ghost" id="anonBtn">Bina account ke khelna (guest)</button>
     <p class="note" id="msg"></p>
@@ -135,6 +136,20 @@
       mainBtn.disabled = false;
     }
   });
+
+  // purana session dikhaiye
+  if (window.RXBackend && RXBackend.token()) {
+    var sb = document.getElementById('sessionBox');
+    sb.classList.remove('hide');
+    sb.innerHTML = 'Aap pehle se login hain. <a href="wallet.html" style="color:#ffc53d">Wallet kholiye</a> ' +
+      'ya <a href="#" id="clearSession" style="color:#ffc53d">logout</a> karke dobara login kariye.';
+    var cs = document.getElementById('clearSession');
+    if (cs) cs.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      RXBackend.logout();
+      location.reload();
+    });
+  }
 
   document.getElementById('googleBtn').addEventListener('click', function () {
     if (!window.RXBackend || !RXBackend.isConfigured()) {
