@@ -31,7 +31,8 @@
     });
 
     // session purana ho gaya ho to bina token ke dobara koshish kariye
-    if (res.status === 401 && token() && !isRetry) {
+    var isRead = (opts.method || 'GET') === 'GET' && path.indexOf('/rpc/') === -1;
+    if (res.status === 401 && token() && !isRetry && isRead) {
       delete headers['Authorization'];
       var res2 = await fetch(base() + path, {
         method: opts.method || 'GET',

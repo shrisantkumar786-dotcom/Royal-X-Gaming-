@@ -70,7 +70,9 @@
         '<div class="stat">Prize<b>' + t.prize_coins + ' coins</b></div>' +
         '<div class="stat">Slots<b>' + t.joined + '/' + t.slots + '</b></div>' +
       '</div>' +
-      '<button class="btn join" ' + (full ? 'disabled' : '') + '>Register kariye</button>' +
+      (RXBackend.token()
+        ? '<button class="btn join" ' + (full ? 'disabled' : '') + '>Register kariye</button>'
+        : '<a class="btn" style="display:block;text-align:center;text-decoration:none" href="login.html">Login karke register kariye</a>') +
       '<div class="roomBox"></div>' +
       '<div class="msg"></div>' +
     '</div>';
@@ -107,7 +109,7 @@
             var t = (e.message || '').toLowerCase();
             if (t.indexOf('coins kam') !== -1) msg.textContent = 'Coins kam hain - wallet me dekhiye.';
             else if (t.indexOf('pehle se') !== -1) msg.textContent = 'Aap pehle se registered hain.';
-            else if (t.indexOf('login') !== -1) msg.textContent = 'Pehle login kariye.';
+            else if (t.indexOf('login') !== -1) msg.innerHTML = 'Login expire ho gaya - <a href="login.html" style="color:#ffc53d">dobara login kariye</a>.';
             else msg.textContent = e.message;
           }
         });
