@@ -201,3 +201,101 @@ as $$
 $$;
 
 grant execute on function public.top_players(int) to anon, authenticated;
+
+
+-- 13. Tournaments
+create table if not exists public.tournaments (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  game text not null default 'Free Fire India',
+  mode text default 'Squad',
+  entry_coins int not null default 0,
+  prize_coins int not null default 0,
+  slots int not null default 48,
+  joined int not null default 0,
+  starts_at timestamptz not null,
+  room_id text,
+  room_pass text,
+  status text not null default 'open',
+  created_at timestamptz default now()
+);
+
+alter table public.tournaments enable row level security;
+drop policy if exists "tournaments read" on public.tournaments;
+create policy "tournaments read" on public.tournaments for select using (true);
+grant select on public.tournaments to anon, authenticated;
+
+create table if not exists public.registrations (
+  id uuid primary key default gen_random_uuid(),
+  tournament_id uuid references public.tournaments(id) on delete cascade,
+  user_id uuid not null,
+  created_at timestamptz default now(),
+  unique (tournament_id, user_id)
+);
+
+alter table public.registrations enable row level security;
+drop policy if exists "regs own" on public.registrations;
+create policy "regs own" on public.registrations for select using (auth.uid() = user_id);
+grant select on public.registrations to authenticated;
+
+-- 14. Tournament join (coins kat kar entry)
+create or replace function public.join_tournament(p_id uuid)
+returns int
+language plpgsql
+security definer
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_t public.tournaments;
+  v_bal int;
+begin
+  if v_user is null then raise exception 'Pehle login kariye'; end if;
+
+  select * into v_t from public.tournaments where id = p_id for update;
+  if not found then raise exception 'Tournament nahi mila'; end if;
+  if v_t.status <> 'open' then raise exception 'Registration band hai'; end if;
+  if v_t.joined >= v_t.slots then raise exception 'Slots bhar gaye'; end if;
+
+  if exists (select 1 from public.registrations where tournament_id = p_id and user_id = v_user) then
+    raise exception 'Aap pehle se registered hain';
+  end if;
+
+  select coalesce(sum(case when kind = 'earn' then coins else -coins end), 0)
+    into v_bal from public.coin_transactions where user_id = v_user;
+
+  if v_bal < v_t.entry_coins then raise exception 'Coins kam hain'; end if;
+
+  if v_t.entry_coins > 0 then
+    insert into public.coin_transactions(user_id, kind, reason, coins)
+    values (v_user, 'spend', 'Tournament entry: ' || v_t.title, v_t.entry_coins);
+  end if;
+
+  insert into public.registrations(tournament_id, user_id) values (p_id, v_user);
+  update public.tournaments set joined = joined + 1 where id = p_id;
+
+  return v_bal - v_t.entry_coins;
+end;
+$$;
+grant execute on function public.join_tournament(uuid) to authenticated;
+
+-- 15. Room ID sirf registered players ko
+create or replace function public.my_room(p_id uuid)
+returns table(room_id text, room_pass text)
+language sql
+security definer
+as $$
+  select t.room_id, t.room_pass
+  from public.tournaments t
+  join public.registrations r on r.tournament_id = t.id
+  where t.id = p_id and r.user_id = auth.uid();
+$$;
+grant execute on function public.my_room(uuid) to authenticated;
+
+-- 16. Do sample tournaments (aapke liye)
+insert into public.tournaments (title, game, mode, entry_coins, prize_coins, slots, starts_at, status)
+select 'Free Fire Squad - Erangel', 'Free Fire India', 'Squad', 100, 2000, 48, now() + interval '1 day', 'open'
+where not exists (select 1 from public.tournaments);
+
+insert into public.tournaments (title, game, mode, entry_coins, prize_coins, slots, starts_at, status)
+select 'Free Fire Solo - Bermuda', 'Free Fire India', 'Solo', 50, 1000, 50, now() + interval '2 day', 'open'
+where (select count(*) from public.tournaments) = 1;

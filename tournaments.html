@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tournaments - Royal X Gaming</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#08060f" />
+<style>
+  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.1);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--green:#22c55e;--red:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 14px 60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:15px;margin-bottom:16px}
+  .mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),#8b5cf6)}
+  .x{color:var(--gold)}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .ttl{font-weight:900;font-size:16px}
+  .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .badge{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.4);white-space:nowrap}
+  .badge.full{background:rgba(239,68,68,.14);color:#ff8f8f;border-color:rgba(239,68,68,.4)}
+  .stats{display:flex;gap:16px;margin:12px 0}
+  .stat{font-size:11px;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;font-weight:800}
+  .stat b{display:block;font-size:15px;color:var(--text);letter-spacing:0;text-transform:none;margin-top:2px}
+  .btn{width:100%;padding:12px;border-radius:12px;border:0;font-size:14px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line)}
+  .room{margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,197,61,.08);border:1px solid rgba(255,197,61,.35);font-size:13.5px}
+  .room b{color:var(--gold);font-size:16px;letter-spacing:1px}
+  .msg{font-size:13px;margin-top:8px;font-weight:700}
+  .msg.ok{color:var(--green)} .msg.err{color:#ff8b8b}
+  .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:26px;border:1px dashed var(--line);border-radius:14px}
+  footer{margin-top:22px;color:var(--muted);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="mark">RX</span>ROYAL <span class="x">X</span> GAMING</div>
+  <h1>Tournaments</h1>
+  <p class="sub">Coins se entry kariye, match se pehle Room ID yahan milega.</p>
+  <div id="list"><div class="empty">Load ho raha hai...</div></div>
+  <footer>Royal X Gaming &middot; Build v3.6</footer>
+</div>
+
+<script src="js/rx-config.js"></script>
+<script src="js/rx-backend.js"></script>
+<script>
+(function () {
+  var list = document.getElementById('list');
+  var data = [];
+  var notices = {};
+
+  function when(iso) {
+    var d = new Date(iso);
+    return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function card(t) {
+    var full = t.joined >= t.slots;
+    return '<div class="card" data-id="' + t.id + '">' +
+      '<div class="top"><div>' +
+        '<div class="ttl">' + t.title + '</div>' +
+        '<div class="meta">' + t.game + ' &middot; ' + (t.mode || 'Squad') + ' &middot; ' + when(t.starts_at) + '</div>' +
+      '</div><span class="badge' + (full ? ' full' : '') + '">' + (full ? 'Full' : 'Open') + '</span></div>' +
+      '<div class="stats">' +
+        '<div class="stat">Entry<b>' + t.entry_coins + ' coins</b></div>' +
+        '<div class="stat">Prize<b>' + t.prize_coins + ' coins</b></div>' +
+        '<div class="stat">Slots<b>' + t.joined + '/' + t.slots + '</b></div>' +
+      '</div>' +
+      '<button class="btn join" ' + (full ? 'disabled' : '') + '>Register kariye</button>' +
+      '<div class="roomBox"></div>' +
+      '<div class="msg"></div>' +
+    '</div>';
+  }
+
+  function render() {
+    if (!data.length) {
+      list.innerHTML = '<div class="empty">Abhi koi tournament nahi hai. Aap SQL se add kar sakte hain.</div>';
+      return;
+    }
+    list.innerHTML = data.map(card).join('');
+    list.querySelectorAll('.card').forEach(function (el) {
+      var id = el.getAttribute('data-id');
+      var btn = el.querySelector('.join');
+      var msg = el.querySelector('.msg');
+      var box = el.querySelector('.roomBox');
+
+      if (notices[id]) {
+        msg.className = 'msg ' + notices[id].cls;
+        msg.textContent = notices[id].text;
+      }
+
+      if (btn) {
+        btn.addEventListener('click', async function () {
+          btn.disabled = true;
+          msg.className = 'msg'; msg.textContent = 'Register ho raha hai...';
+          try {
+            var left = await RXBackend.joinTournament(id);
+            notices[id] = { cls: 'ok', text: 'Register ho gaya! Balance: ' + left + ' coins' };
+            load();
+          } catch (e) {
+            btn.disabled = false;
+            msg.className = 'msg err';
+            var t = (e.message || '').toLowerCase();
+            if (t.indexOf('coins kam') !== -1) msg.textContent = 'Coins kam hain - wallet me dekhiye.';
+            else if (t.indexOf('pehle se') !== -1) msg.textContent = 'Aap pehle se registered hain.';
+            else if (t.indexOf('login') !== -1) msg.textContent = 'Pehle login kariye.';
+            else msg.textContent = e.message;
+          }
+        });
+      }
+
+      if (RXBackend.token()) {
+        RXBackend.myRoom(id).then(function (rows) {
+          if (rows && rows.length && rows[0].room_id) {
+            box.innerHTML = '<div class="room">Room ID: <b>' + rows[0].room_id + '</b>' +
+              (rows[0].room_pass ? ' &middot; Password: <b>' + rows[0].room_pass + '</b>' : '') + '</div>';
+          }
+        }).catch(function () {});
+      }
+    });
+  }
+
+  function load() {
+    RXBackend.tournaments().then(function (rows) {
+      data = rows || [];
+      render();
+    }).catch(function (e) {
+      list.innerHTML = '<div class="empty">Tournaments load nahi huye: ' + e.message + '</div>';
+    });
+  }
+
+  if (!window.RXBackend || !RXBackend.isConfigured()) {
+    list.innerHTML = '<div class="empty">Backend set nahi hai.</div>';
+    return;
+  }
+  load();
+})();
+</script>
+</body>
+</html>

@@ -117,6 +117,18 @@
     return api('/rest/v1/coin_transactions?select=reason,coins,kind,created_at&order=created_at.desc&limit=40');
   }
 
+  async function tournaments() {
+    return api('/rest/v1/tournaments?select=*&order=starts_at.asc&limit=50');
+  }
+
+  async function joinTournament(id) {
+    return api('/rest/v1/rpc/join_tournament', { method: 'POST', body: JSON.stringify({ p_id: id }) });
+  }
+
+  async function myRoom(id) {
+    return api('/rest/v1/rpc/my_room', { method: 'POST', body: JSON.stringify({ p_id: id }) });
+  }
+
   async function claimDaily() {
     return api('/rest/v1/rpc/claim_daily', { method: 'POST', body: '{}' });
   }
@@ -150,6 +162,9 @@
     balance: balance,
     history: history,
     claimDaily: claimDaily,
+    tournaments: tournaments,
+    joinTournament: joinTournament,
+    myRoom: myRoom,
     ownedItems: ownedItems,
     topPlayers: topPlayers,
     buy: buy
