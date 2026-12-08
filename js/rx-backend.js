@@ -64,6 +64,22 @@
     return d;
   }
 
+  async function signUp(email, password) {
+    return api('/auth/v1/signup', {
+      method: 'POST',
+      body: JSON.stringify({ email: email, password: password })
+    });
+  }
+
+  async function signIn(email, password) {
+    var d = await api('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      body: JSON.stringify({ email: email, password: password })
+    });
+    if (d && d.access_token) saveSession(d.access_token, d.user);
+    return d;
+  }
+
   async function anonymousLogin() {
     var d = await api('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {}, gotrue_meta_security: {} }) });
     if (d && d.access_token) saveSession(d.access_token, d.user);
@@ -118,6 +134,8 @@
     user: user,
     logout: logout,
     sendOtp: sendOtp,
+    signUp: signUp,
+    signIn: signIn,
     anonymousLogin: anonymousLogin,
     verifyOtp: verifyOtp,
     me: me,
