@@ -52,6 +52,7 @@
     <input id="password" type="password" placeholder="kam se kam 6 akshar" autocomplete="current-password" />
 
     <button id="mainBtn">Login kariye</button>
+    <button class="ghost" id="googleBtn">Google se login kariye</button>
     <button class="ghost" id="anonBtn">Bina account ke khelna (guest)</button>
     <p class="note" id="msg"></p>
   </div>
@@ -133,6 +134,14 @@
     } finally {
       mainBtn.disabled = false;
     }
+  });
+
+  document.getElementById('googleBtn').addEventListener('click', function () {
+    if (!window.RXBackend || !RXBackend.isConfigured()) {
+      msg.className = 'note err'; msg.textContent = 'Backend set nahi hai.'; return;
+    }
+    msg.className = 'note'; msg.textContent = 'Google par le ja rahe hain...';
+    RXBackend.signInWithGoogle('https://shrisantkumar786-dotcom.github.io/Royal-X-Gaming-/login.html');
   });
 
   document.getElementById('anonBtn').addEventListener('click', async function () {

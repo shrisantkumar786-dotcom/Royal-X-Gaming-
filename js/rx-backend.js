@@ -64,6 +64,12 @@
     return d;
   }
 
+  function signInWithGoogle(redirectTo) {
+    var back = redirectTo || (location.origin + location.pathname);
+    var url = base() + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+    location.href = url;
+  }
+
   async function signUp(email, password) {
     return api('/auth/v1/signup', {
       method: 'POST',
@@ -135,6 +141,7 @@
     logout: logout,
     sendOtp: sendOtp,
     signUp: signUp,
+    signInWithGoogle: signInWithGoogle,
     signIn: signIn,
     anonymousLogin: anonymousLogin,
     verifyOtp: verifyOtp,
