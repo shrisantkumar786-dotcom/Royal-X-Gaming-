@@ -53,7 +53,7 @@
 
     <button id="mainBtn">Login kariye</button>
     <div id="sessionBox" class="note hide" style="margin-bottom:12px"></div>
-    <button class="ghost" id="googleBtn">Google se login kariye</button>
+    <a class="ghost" id="googleBtn" href="https://eldedqpepnwipvzurizc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fshrisantkumar786-dotcom.github.io%2FRoyal-X-Gaming-%2Flogin.html" style="display:block;text-align:center;text-decoration:none;padding:14px;border-radius:12px;font-weight:900;background:rgba(255,255,255,.07);color:#f4f1ff;border:1px solid rgba(255,255,255,.1);margin-bottom:10px">Google se login kariye</a>
     <button class="ghost" id="anonBtn">Bina account ke khelna (guest)</button>
     <p class="note" id="msg"></p>
   </div>
@@ -150,14 +150,6 @@
       location.reload();
     });
   }
-
-  document.getElementById('googleBtn').addEventListener('click', function () {
-    if (!window.RXBackend || !RXBackend.isConfigured()) {
-      msg.className = 'note err'; msg.textContent = 'Backend set nahi hai.'; return;
-    }
-    msg.className = 'note'; msg.textContent = 'Google par le ja rahe hain...';
-    RXBackend.signInWithGoogle('https://shrisantkumar786-dotcom.github.io/Royal-X-Gaming-/login.html');
-  });
 
   document.getElementById('anonBtn').addEventListener('click', async function () {
     msg.className = 'note'; msg.textContent = 'Guest login ho raha hai...';
