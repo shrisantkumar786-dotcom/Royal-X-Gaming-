@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Play - Royal X Gaming</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#08060f" />
+<style>
+  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.1);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 14px 60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:15px;margin-bottom:16px}
+  .mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),#8b5cf6)}
+  .x{color:var(--gold)}
+  h1{font-size:21px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}
+  .tabs button{flex:0 0 auto;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);font-weight:800;font-size:13px;cursor:pointer}
+  .tabs button.on{background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;border-color:transparent}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800;font-size:14px}
+  .score{color:var(--gold)}
+  canvas{display:block;width:100%;border-radius:12px;background:#0b0918;touch-action:none}
+  .hint{color:var(--muted);font-size:12.5px;margin:10px 0 0;text-align:center}
+  .btn{width:100%;margin-top:12px;padding:13px;border-radius:12px;border:0;font-size:15px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#0b0918;padding:8px;border-radius:12px;touch-action:none}
+  .cell{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-weight:900;font-size:18px;background:rgba(255,255,255,.05);color:#20160a}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .pad button{padding:14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font-size:18px;font-weight:900;cursor:pointer}
+  .pad .sp{visibility:hidden}
+  .hide{display:none}
+  footer{margin-top:22px;color:var(--muted);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="mark">RX</span>ROYAL <span class="x">X</span> GAMING</div>
+  <h1>Kheliye</h1>
+  <p class="sub">Teen games - bina download, seedha browser me. Score bana kar dikhaiye.</p>
+
+  <div class="tabs">
+    <button id="t2048" class="on">2048</button>
+    <button id="tbrick">Brick Breaker</button>
+    <button id="tdodge">Dodge Racer</button>
+  </div>
+
+  <!-- 2048 -->
+  <div class="panel" id="p2048">
+    <div class="row"><span>Score</span><span class="score" id="s2048">0</span></div>
+    <div class="grid" id="g2048"></div>
+    <div class="pad">
+      <button class="sp"></button><button data-m="up">&#9650;</button><button class="sp"></button>
+      <button data-m="left">&#9664;</button><button data-m="down">&#9660;</button><button data-m="right">&#9654;</button>
+    </div>
+    <button class="btn" id="r2048">Naya game</button>
+    <p class="hint">Swipe kariye ya arrow button dabaiye. Ek jaise number milaiye.</p>
+  </div>
+
+  <!-- brick -->
+  <div class="panel hide" id="pbrick">
+    <div class="row"><span>Score</span><span class="score" id="sbrick">0</span></div>
+    <canvas id="cbrick" width="640" height="800"></canvas>
+    <button class="btn" id="rbrick">Naya game</button>
+    <p class="hint">Ungli se neeche paddle chalao, ball se eent todiye.</p>
+  </div>
+
+  <!-- dodge -->
+  <div class="panel hide" id="pdodge">
+    <div class="row"><span>Score</span><span class="score" id="sdodge">0</span></div>
+    <canvas id="cdodge" width="640" height="800"></canvas>
+    <button class="btn" id="rdodge">Naya game</button>
+    <p class="hint">Ungli se car chalao, aage aane wali gaadiyon se bachiye.</p>
+  </div>
+
+  <footer>Royal X Gaming &middot; Build v3.5</footer>
+</div>
+
+<script>
+/* ---------- tabs ---------- */
+var tabs = [
+  ['t2048','p2048'], ['tbrick','pbrick'], ['tdodge','pdodge']
+];
+tabs.forEach(function (t) {
+  document.getElementById(t[0]).addEventListener('click', function () {
+    tabs.forEach(function (o) {
+      document.getElementById(o[0]).classList.toggle('on', o[0] === t[0]);
+      document.getElementById(o[1]).classList.toggle('hide', o[1] !== t[1]);
+    });
+  });
+});
+
+/* ---------- 2048 ---------- */
+(function () {
+  var grid = document.getElementById('g2048');
+  var scoreEl = document.getElementById('s2048');
+  var cells = [];
+  for (var i = 0; i < 16; i++) {
+    var d = document.createElement('div');
+    d.className = 'cell';
+    grid.appendChild(d);
+    cells.push(d);
+  }
+  var b, score;
+
+  function colors(v) {
+    var map = {
+      2:'#eee4da',4:'#ede0c8',8:'#f2b179',16:'#f59563',32:'#f67c5f',
+      64:'#f65e3b',128:'#edcf72',256:'#edcc61',512:'#edc850',1024:'#edc53f',2048:'#edc22e'
+    };
+    return map[v] || '#3c3a32';
+  }
+  function paint() {
+    for (var i = 0; i < 16; i++) {
+      var v = b[i];
+      cells[i].textContent = v ? v : '';
+      cells[i].style.background = v ? colors(v) : 'rgba(255,255,255,.05)';
+      cells[i].style.color = v > 4 ? '#fff' : '#20160a';
+    }
+    scoreEl.textContent = score;
+  }
+  function empty() {
+    var list = [];
+    for (var i = 0; i < 16; i++) if (!b[i]) list.push(i);
+    return list;
+  }
+  function addTile() {
+    var e = empty();
+    if (!e.length) return;
+    var idx = e[Math.floor(Math.random() * e.length)];
+    b[idx] = Math.random() < 0.9 ? 2 : 4;
+  }
+  function reset() {
+    b = new Array(16).fill(0);
+    score = 0;
+    addTile(); addTile();
+    paint();
+  }
+  function line(idx) {
+    return idx.map(function (i) { return b[i]; });
+  }
+  function merge(vals) {
+    var out = vals.filter(function (v) { return v; });
+    for (var i = 0; i < out.length - 1; i++) {
+      if (out[i] === out[i + 1]) {
+        out[i] *= 2; score += out[i];
+        out.splice(i + 1, 1);
+      }
+    }
+    while (out.length < 4) out.push(0);
+    return out;
+  }
+  function move(dir) {
+    var idxs = [];
+    for (var r = 0; r < 4; r++) {
+      var row = [];
+      for (var c = 0; c < 4; c++) {
+        if (dir === 'left') row.push(r * 4 + c);
+        else if (dir === 'right') row.push(r * 4 + (3 - c));
+        else if (dir === 'up') row.push(c * 4 + r);
+        else row.push((3 - c) * 4 + r);
+      }
+      idxs.push(row);
+    }
+    var changed = false;
+    idxs.forEach(function (idxsRow) {
+      var before = line(idxsRow);
+      var after = merge(before);
+      for (var i = 0; i < 4; i++) {
+        if (b[idxsRow[i]] !== after[i]) changed = true;
+        b[idxsRow[i]] = after[i];
+      }
+    });
+    if (changed) { addTile(); paint(); }
+  }
+  document.querySelectorAll('.pad button[data-m]').forEach(function (btn) {
+    btn.addEventListener('click', function () { move(btn.getAttribute('data-m')); });
+  });
+  var sx = 0, sy = 0;
+  grid.addEventListener('touchstart', function (e) {
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive:true});
+  grid.addEventListener('touchend', function (e) {
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  });
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'ArrowLeft') move('left');
+    else if (k === 'ArrowRight') move('right');
+    else if (k === 'ArrowUp') move('up');
+    else if (k === 'ArrowDown') move('down');
+  });
+  document.getElementById('r2048').addEventListener('click', reset);
+  reset();
+})();
+
+/* ---------- brick breaker ---------- */
+(function () {
+  var cv = document.getElementById('cbrick'), ctx = cv.getContext('2d');
+  var scoreEl = document.getElementById('sbrick');
+  var W = cv.width, H = cv.height;
+  var paddle = { w: 140, h: 18, x: W / 2 - 70, y: H - 50 };
+  var ball = { x: W / 2, y: H - 90, r: 11, vx: 4.2, vy: -4.6 };
+  var bricks = [], score = 0, running = true;
+
+  function makeBricks() {
+    bricks = [];
+    var cols = 6, rows = 5, pad = 8, bw = (W - pad * (cols + 1)) / cols, bh = 42;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        bricks.push({
+          x: pad + c * (bw + pad), y: 70 + r * (bh + pad),
+          w: bw, h: bh, alive: true,
+          color: ['#ffc53d','#ff9f1c','#f97316','#8b5cf6','#22c55e'][r % 5]
+        });
+      }
+    }
+  }
+  function reset() {
+    score = 0; scoreEl.textContent = '0';
+    ball.x = W / 2; ball.y = H - 90; ball.vx = 4.2; ball.vy = -4.6;
+    paddle.x = W / 2 - paddle.w / 2;
+    makeBricks();
+    running = true;
+    draw();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    bricks.forEach(function (b) {
+      if (!b.alive) return;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(b.x, b.y, b.w, b.h, 8); ctx.fill(); }
+      else ctx.fillRect(b.x, b.y, b.w, b.h);
+    });
+    ctx.fillStyle = '#ffc53d';
+    if (ctx.roundRect) {
+      ctx.beginPath(); ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 9); ctx.fill();
+    } else ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+    if (!running) {
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Game over', W / 2, H / 2 - 10);
+      ctx.font = '26px sans-serif';
+      ctx.fillText('Score: ' + score, W / 2, H / 2 + 40);
+    }
+  }
+  function step() {
+    if (running) {
+      ball.x += ball.vx; ball.y += ball.vy;
+      if (ball.x < ball.r || ball.x > W - ball.r) ball.vx *= -1;
+      if (ball.y < ball.r) ball.vy *= -1;
+      if (ball.y > H - ball.r) { running = false; }
+      if (ball.y + ball.r > paddle.y && ball.y < paddle.y + paddle.h &&
+          ball.x > paddle.x && ball.x < paddle.x + paddle.w && ball.vy > 0) {
+        ball.vy = -Math.abs(ball.vy);
+        var hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+        ball.vx = hit * 6.2;
+      }
+      bricks.forEach(function (b) {
+        if (!b.alive) return;
+        if (ball.x > b.x - ball.r && ball.x < b.x + b.w + ball.r &&
+            ball.y > b.y - ball.r && ball.y < b.y + b.h + ball.r) {
+          b.alive = false; ball.vy *= -1; score += 10;
+          scoreEl.textContent = score;
+          if (bricks.every(function (x) { return !x.alive; })) makeBricks();
+        }
+      });
+      draw();
+    }
+    requestAnimationFrame(step);
+  }
+  function movePaddle(clientX) {
+    var rect = cv.getBoundingClientRect();
+    var x = (clientX - rect.left) * (W / rect.width);
+    paddle.x = Math.max(0, Math.min(W - paddle.w, x - paddle.w / 2));
+  }
+  cv.addEventListener('touchmove', function (e) { movePaddle(e.touches[0].clientX); e.preventDefault(); }, {passive:false});
+  cv.addEventListener('touchstart', function (e) { movePaddle(e.touches[0].clientX); }, {passive:true});
+  cv.addEventListener('mousemove', function (e) { movePaddle(e.clientX); });
+  document.getElementById('rbrick').addEventListener('click', reset);
+  reset();
+  step();
+})();
+
+/* ---------- dodge racer ---------- */
+(function () {
+  var cv = document.getElementById('cdodge'), ctx = cv.getContext('2d');
+  var scoreEl = document.getElementById('sdodge');
+  var W = cv.width, H = cv.height;
+  var car = { w: 78, h: 130, x: W / 2 - 39, y: H - 190 };
+  var obs = [], score = 0, running = true, speed = 6, tick = 0;
+
+  function reset() {
+    obs = []; score = 0; speed = 6; tick = 0; running = true;
+    scoreEl.textContent = '0';
+    car.x = W / 2 - car.w / 2;
+    draw();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b0918'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 6;
+    ctx.setLineDash([40, 40]);
+    ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+    ctx.setLineDash([]);
+    obs.forEach(function (o) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(o.x, o.y, o.w, o.h, 12); ctx.fill(); }
+      else ctx.fillRect(o.x, o.y, o.w, o.h);
+    });
+    ctx.fillStyle = '#ffc53d';
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(car.x, car.y, car.w, car.h, 14); ctx.fill(); }
+    else ctx.fillRect(car.x, car.y, car.w, car.h);
+    if (!running) {
+      ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Takrao!', W / 2, H / 2 - 10);
+      ctx.font = '26px sans-serif';
+      ctx.fillText('Score: ' + score, W / 2, H / 2 + 40);
+    }
+  }
+  function step() {
+    if (running) {
+      tick++;
+      if (tick % 34 === 0) {
+        var w = 70 + Math.random() * 40;
+        obs.push({ x: Math.random() * (W - w), y: -140, w: w, h: 130 });
+      }
+      obs.forEach(function (o) { o.y += speed; });
+      obs = obs.filter(function (o) {
+        if (o.y > H) { score += 5; scoreEl.textContent = score; return false; }
+        return true;
+      });
+      speed = 6 + Math.floor(score / 100) * 1.2;
+      for (var i = 0; i < obs.length; i++) {
+        var o = obs[i];
+        if (o.x < car.x + car.w - 10 && o.x + o.w > car.x + 10 &&
+            o.y < car.y + car.h - 10 && o.y + o.h > car.y + 10) {
+          running = false;
+        }
+      }
+      draw();
+    }
+    requestAnimationFrame(step);
+  }
+  function moveCar(clientX) {
+    var rect = cv.getBoundingClientRect();
+    var x = (clientX - rect.left) * (W / rect.width);
+    car.x = Math.max(0, Math.min(W - car.w, x - car.w / 2));
+  }
+  cv.addEventListener('touchmove', function (e) { moveCar(e.touches[0].clientX); e.preventDefault(); }, {passive:false});
+  cv.addEventListener('touchstart', function (e) { moveCar(e.touches[0].clientX); }, {passive:true});
+  cv.addEventListener('mousemove', function (e) { moveCar(e.clientX); });
+  document.getElementById('rdodge').addEventListener('click', reset);
+  reset();
+  step();
+})();
+</script>
+</body>
+</html>
