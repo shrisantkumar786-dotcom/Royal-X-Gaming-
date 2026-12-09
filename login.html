@@ -10,25 +10,24 @@
   :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.1);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--green:#22c55e}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6}
-  .wrap{max-width:520px;margin:0 auto;padding:26px 18px 60px}
-  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px;margin-bottom:24px}
+  .wrap{max-width:520px;margin:0 auto;padding:24px 18px 60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px;margin-bottom:22px}
   .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:14px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),#8b5cf6)}
   .x{color:var(--gold)}
   h1{font-size:23px;margin:0 0 6px}
   .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
   label{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;font-weight:800;color:#cfc7ea;margin-bottom:6px}
-  input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--text);font:inherit;font-size:15px;margin-bottom:14px}
+  input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--text);font:inherit;font-size:15px;margin-bottom:12px}
   input:focus{outline:none;border-color:rgba(255,197,61,.6)}
-  button{width:100%;padding:14px;border-radius:12px;border:0;font-size:15px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;margin-bottom:10px}
-  button.ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line)}
-  button:disabled{opacity:.55}
-  .note{color:var(--muted);font-size:12.5px;margin:10px 0 0}
+  .btn{display:block;width:100%;text-align:center;text-decoration:none;padding:15px;border-radius:12px;border:0;font-size:15px;font-weight:900;cursor:pointer;margin-bottom:10px}
+  .gold{background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
+  .ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line)}
+  .btn:disabled{opacity:.55}
+  .or{text-align:center;color:var(--muted);font-size:12.5px;margin:6px 0 14px}
+  .note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
   .ok{color:var(--green);font-weight:800}
   .err{color:#ff7b7b;font-weight:700}
-  .tabs{display:flex;gap:8px;margin-bottom:14px}
-  .tabs button{margin:0;padding:10px;font-size:13.5px;background:rgba(255,255,255,.06);color:var(--muted);border:1px solid var(--line)}
-  .tabs button.active{background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;border-color:transparent}
   .hide{display:none}
 </style>
 </head>
@@ -36,127 +35,63 @@
 <div class="wrap">
   <div class="brand"><span class="mark">RX</span>ROYAL <span class="x">X</span> GAMING</div>
 
-  <h1 id="title">Login</h1>
-  <p class="sub" id="subtitle">Apna email aur password daaliye. Naye ho to account bana lijiye.</p>
+  <h1>Login</h1>
+  <p class="sub">Password ki zarurat nahi. Google se ek tap me login kariye, ya email par link bhejwa lijiye.</p>
 
   <div class="card">
-    <div class="tabs">
-      <button id="tabLogin" class="active">Login</button>
-      <button id="tabSignup">Naya account</button>
-    </div>
+    <a class="btn ghost" id="googleBtn" href="https://eldedqpepnwipvzurizc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fshrisantkumar786-dotcom.github.io%2FRoyal-X-Gaming-%2Flogin.html">Google se login kariye</a>
+
+    <div class="or">ya email se</div>
 
     <label for="email">Email</label>
     <input id="email" type="email" placeholder="aapka@gmail.com" autocomplete="email" />
 
-    <label for="password">Password</label>
-    <input id="password" type="password" placeholder="kam se kam 6 akshar" autocomplete="current-password" />
-
-    <button id="mainBtn">Login kariye</button>
-    <div id="sessionBox" class="note hide" style="margin-bottom:12px"></div>
-    <a class="ghost" id="googleBtn" href="https://eldedqpepnwipvzurizc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fshrisantkumar786-dotcom.github.io%2FRoyal-X-Gaming-%2Flogin.html" style="display:block;text-align:center;text-decoration:none;padding:14px;border-radius:12px;font-weight:900;background:rgba(255,255,255,.07);color:#f4f1ff;border:1px solid rgba(255,255,255,.1);margin-bottom:10px">Google se login kariye</a>
-    <button class="ghost" id="anonBtn">Bina account ke khelna (guest)</button>
+    <button class="btn gold" id="linkBtn">Email par login link bhejiye</button>
     <p class="note" id="msg"></p>
+
+    <div class="or">ya</div>
+
+    <button class="btn ghost" id="anonBtn">Bina account ke khelna (guest)</button>
   </div>
 
-  <p class="note">
-    <a href="#" id="forgotLink" style="color:#ffc53d;font-weight:800">Password bhool gaye?</a>
-    — ya guest login se khel lijiye.
-  </p>
-
-  <div class="card hide" id="resetCard" style="margin-top:12px">
-    <label for="resetEmail">Apna email daaliye</label>
-    <input id="resetEmail" type="email" placeholder="aapka@gmail.com" />
-    <button id="resetBtn">Reset link bhejiye</button>
-    <p class="note" id="resetMsg"></p>
-  </div>
+  <p class="note" id="sessionNote"></p>
 </div>
 
 <script src="js/rx-config.js"></script>
 <script src="js/rx-backend.js"></script>
 <script>
 (function () {
-  var mode = 'login';
   var msg = document.getElementById('msg');
   var emailEl = document.getElementById('email');
-  var passEl = document.getElementById('password');
-  var mainBtn = document.getElementById('mainBtn');
-  var tabLogin = document.getElementById('tabLogin');
-  var tabSignup = document.getElementById('tabSignup');
+  var linkBtn = document.getElementById('linkBtn');
 
-  function setMode(m) {
-    mode = m;
-    tabLogin.classList.toggle('active', m === 'login');
-    tabSignup.classList.toggle('active', m === 'signup');
-    mainBtn.textContent = m === 'login' ? 'Login kariye' : 'Account banaiye';
-    document.getElementById('title').textContent = m === 'login' ? 'Login' : 'Naya account';
-    document.getElementById('subtitle').textContent = m === 'login'
-      ? 'Apna email aur password daaliye.'
-      : 'Email aur password chuniye - account turant ban jayega.';
-    msg.textContent = '';
+  // login link se wapas aane par session save kariye
+  function takeSessionFromUrl() {
+    var hash = location.hash || '';
+    if (hash.indexOf('access_token=') === -1) return false;
+    var params = {};
+    hash.replace(/^#/, '').split('&').forEach(function (kv) {
+      var p = kv.split('=');
+      if (p[0]) params[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+    });
+    if (!params.access_token) return false;
+    localStorage.setItem('rx_token', params.access_token);
+    localStorage.setItem('rx_user', JSON.stringify({}));
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    return true;
   }
 
-  tabLogin.addEventListener('click', function () { setMode('login'); });
-  tabSignup.addEventListener('click', function () { setMode('signup'); });
+  if (takeSessionFromUrl()) {
+    msg.className = 'note ok';
+    msg.textContent = 'Login ho gaya. Wallet khol rahe hain...';
+    setTimeout(function () { location.href = 'wallet.html'; }, 600);
+    return;
+  }
 
-  mainBtn.addEventListener('click', async function () {
-    var email = emailEl.value.trim();
-    var pass = passEl.value;
-
-    if (!email || !pass) { msg.className = 'note err'; msg.textContent = 'Email aur password dono bhariye.'; return; }
-    if (pass.length < 6) { msg.className = 'note err'; msg.textContent = 'Password kam se kam 6 akshar ka hona chahiye.'; return; }
-    if (!window.RXBackend || !RXBackend.isConfigured()) { msg.className = 'note err'; msg.textContent = 'Backend set nahi hai.'; return; }
-
-    mainBtn.disabled = true;
-    msg.className = 'note'; msg.textContent = 'Ruk iye, ho raha hai...';
-
-    try {
-      if (mode === 'signup') {
-        await RXBackend.signUp(email, pass);
-        try {
-          await RXBackend.signIn(email, pass);
-          msg.className = 'note ok';
-          msg.textContent = 'Account ban gaya. Wallet khol rahe hain...';
-          setTimeout(function () { location.href = 'wallet.html'; }, 800);
-          return;
-        } catch (e2) {
-          msg.className = 'note ok';
-          msg.textContent = 'Account ban gaya. Ab Login dabaiye.';
-          setMode('login');
-          return;
-        }
-      }
-
-      await RXBackend.signIn(email, pass);
-      msg.className = 'note ok';
-      msg.textContent = 'Login ho gaya. Wallet khol rahe hain...';
-      setTimeout(function () { location.href = 'wallet.html'; }, 800);
-    } catch (e) {
-      msg.className = 'note err';
-      var t = (e.message || '').toLowerCase();
-      if (t.indexOf('invalid login') !== -1 || t.indexOf('invalid credentials') !== -1) {
-        msg.textContent = 'Email ya password galat hai.';
-      } else if (t.indexOf('already') !== -1) {
-        msg.textContent = 'Yeh email pehle se registered hai - Login tab se aaiye.';
-      } else if (t.indexOf('email not confirmed') !== -1) {
-        msg.textContent = 'Email confirm karna baaki hai - Gmail me link aaya hoga.';
-      } else {
-        msg.textContent = 'Nahi ho paya: ' + e.message;
-      }
-    } finally {
-      mainBtn.disabled = false;
-    }
-  });
-
-  // purana session dikhaiye
   if (window.RXBackend && RXBackend.token()) {
-    var sb = document.getElementById('sessionBox');
-    sb.classList.remove('hide');
-    sb.innerHTML = 'Aap pehle se login hain. <a href="wallet.html" style="color:#ffc53d">Wallet kholiye</a> ' +
-      'ya <a href="#" id="clearSession" style="color:#ffc53d">logout</a> karke dobara login kariye.' +
-      '<div style="margin-top:10px"><label for="newPass">Naya password set karna hai?</label>' +
-      '<input id="newPass" type="password" placeholder="kam se kam 6 akshar" />' +
-      '<button class="ghost" id="setPass">Naya password save kariye</button>' +
-      '<div class="note" id="passMsg"></div></div>';
+    var sn = document.getElementById('sessionNote');
+    sn.innerHTML = 'Aap pehle se login hain. <a href="wallet.html" style="color:#ffc53d;font-weight:800">Wallet kholiye</a> ' +
+      'ya <a href="#" id="clearSession" style="color:#ffc53d">logout</a> kariye.';
     var cs = document.getElementById('clearSession');
     if (cs) cs.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -165,66 +100,36 @@
     });
   }
 
-  var forgotLink = document.getElementById('forgotLink');
-  if (forgotLink) {
-    forgotLink.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      var c = document.getElementById('resetCard');
-      c.classList.toggle('hide');
-      if (!c.classList.contains('hide')) {
-        document.getElementById('resetEmail').value = emailEl.value.trim();
+  linkBtn.addEventListener('click', async function () {
+    var em = emailEl.value.trim();
+    if (!em || em.indexOf('@') === -1) {
+      msg.className = 'note err'; msg.textContent = 'Sahi email daaliye.'; return;
+    }
+    linkBtn.disabled = true;
+    msg.className = 'note'; msg.textContent = 'Bhej rahe hain...';
+    try {
+      await RXBackend.sendOtp(em);
+      msg.className = 'note ok';
+      msg.textContent = 'Link bhej diya. Gmail kholiye (spam folder bhi dekhiye) aur link par tap kariye.';
+    } catch (e) {
+      msg.className = 'note err';
+      var t = (e.message || '').toLowerCase();
+      if (t.indexOf('rate limit') !== -1 || t.indexOf('after') !== -1) {
+        msg.textContent = 'Thodi der ruk kar try kariye (1 minute ki limit hai).';
+      } else {
+        msg.textContent = 'Nahi bheja ja saka: ' + e.message;
       }
-    });
-  }
-
-  var resetBtn = document.getElementById('resetBtn');
-  if (resetBtn) {
-    resetBtn.addEventListener('click', async function () {
-      var em = document.getElementById('resetEmail').value.trim();
-      var rm = document.getElementById('resetMsg');
-      if (!em) { rm.className = 'note err'; rm.textContent = 'Email daaliye.'; return; }
-      resetBtn.disabled = true;
-      rm.className = 'note'; rm.textContent = 'Bhej rahe hain...';
-      try {
-        await RXBackend.recover(em);
-        rm.className = 'note ok';
-        rm.textContent = 'Reset link bhej diya - Gmail kholiye (spam folder bhi dekhiye).';
-      } catch (e) {
-        rm.className = 'note err';
-        rm.textContent = 'Nahi bheja ja saka: ' + e.message;
-      } finally {
-        resetBtn.disabled = false;
-      }
-    });
-  }
-
-  var setPassBtn = document.getElementById('setPass');
-  if (setPassBtn) {
-    setPassBtn.addEventListener('click', async function () {
-      var np = document.getElementById('newPass').value;
-      var pm = document.getElementById('passMsg');
-      if (!np || np.length < 6) { pm.className = 'note err'; pm.textContent = 'Kam se kam 6 akshar ka password.'; return; }
-      setPassBtn.disabled = true;
-      pm.className = 'note'; pm.textContent = 'Save ho raha hai...';
-      try {
-        await RXBackend.updatePassword(np);
-        pm.className = 'note ok';
-        pm.textContent = 'Password save ho gaya. Ab isi se login kar sakte hain.';
-      } catch (e) {
-        pm.className = 'note err';
-        pm.textContent = 'Nahi hua: ' + e.message;
-      } finally {
-        setPassBtn.disabled = false;
-      }
-    });
-  }
+    } finally {
+      linkBtn.disabled = false;
+    }
+  });
 
   document.getElementById('anonBtn').addEventListener('click', async function () {
     msg.className = 'note'; msg.textContent = 'Guest login ho raha hai...';
     try {
       await RXBackend.anonymousLogin();
       msg.className = 'note ok'; msg.textContent = 'Login ho gaya.';
-      setTimeout(function () { location.href = 'wallet.html'; }, 700);
+      setTimeout(function () { location.href = 'wallet.html'; }, 500);
     } catch (e) {
       msg.className = 'note err'; msg.textContent = 'Nahi ho paya: ' + e.message;
     }
