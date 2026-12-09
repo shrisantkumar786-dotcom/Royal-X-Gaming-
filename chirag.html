@@ -62,6 +62,7 @@
     <p>Free key yahan se milegi: aistudio.google.com/apikey — key sirf isi phone me save hoti hai.</p>
     <input id="keyInput" type="password" placeholder="AIza..." />
     <button id="saveKey">Key save kariye</button>
+    <button id="checkKey" style="margin-top:8px;background:rgba(255,255,255,.07);color:#f4f1ff;border:1px solid rgba(255,255,255,.12)">Key check kariye</button>
   </div>
 
   <div class="chips" id="chips">
@@ -106,6 +107,26 @@
 
   document.getElementById('setupBtn').addEventListener('click', function () {
     setupBox.classList.toggle('hide');
+  });
+
+  document.getElementById('checkKey').addEventListener('click', async function () {
+    var k = (keyInput.value || localStorage.getItem(KKEY) || '').trim();
+    if (!k) { add('bot', 'Pehle key paste kariye.'); return; }
+    add('bot', 'Key check kar rahe hain...');
+    try {
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': k }
+      });
+      if (r.ok) {
+        add('bot', 'Key sahi hai. Ab sawaal poochhiye.');
+      } else {
+        var d = await r.json().catch(function () { return {}; });
+        var msg = (d && d.error && d.error.message) || ('Error ' + r.status);
+        add('bot', 'Key kaam nahi kar rahi: ' + msg);
+      }
+    } catch (e) {
+      add('bot', 'Check nahi ho paya: ' + e.message);
+    }
   });
 
   document.getElementById('saveKey').addEventListener('click', function () {
@@ -208,7 +229,7 @@
     d.className = 'msg ' + who;
     d.textContent = text;
     msgs.appendChild(d);
-    if (who === 'bot' && withActions !== false && text.length > 3) actions(text);
+    if (who === 'bot') actions(text);
     var m = document.getElementById('chat');
     m.scrollTop = m.scrollHeight;
     return d;
