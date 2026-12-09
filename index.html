@@ -351,6 +351,8 @@
     <a href="#rules">Rules</a>
     <a href="#faq">FAQ</a>
     <a href="#contact">Contact</a>
+    <a href="settings.html">Settings</a>
+    <a href="#" id="menuLogout">Logout</a>
     <a class="btn btn-primary" href="games.html">Play Now</a>
   </div>
 </header>
@@ -927,6 +929,27 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   });
 }
+</script>
+<script src="js/rx-config.js"></script>
+<script src="js/rx-backend.js"></script>
+<script>
+(function () {
+  var lk = document.getElementById('menuLogout');
+  if (!lk) return;
+  if (!window.RXBackend || !RXBackend.token()) {
+    lk.textContent = 'Login kariye';
+    lk.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      location.href = 'login.html';
+    });
+    return;
+  }
+  lk.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    RXBackend.logout();
+    location.href = 'login.html';
+  });
+})();
 </script>
 </body>
 </html>
