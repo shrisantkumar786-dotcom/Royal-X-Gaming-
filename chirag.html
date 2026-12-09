@@ -36,7 +36,9 @@
   .hide{display:none}
   .typing{color:var(--muted);font-size:13px;padding:4px 2px 10px}
   .acts{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px 2px}
-  .act{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer}
+  .act{display:grid;place-items:center;width:34px;height:30px;background:transparent;border:1px solid transparent;color:#8d87a8;border-radius:8px;cursor:pointer;padding:0}
+  .act svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .act:hover{background:rgba(255,255,255,.05)}
   .act.on{color:var(--gold);border-color:rgba(255,197,61,.5);background:rgba(255,197,61,.1)}
   .mic{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;font-weight:900;cursor:pointer}
   .mic.rec{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.5);color:#ff9b9b}
@@ -158,14 +160,20 @@
     var bar = document.createElement('div');
     bar.className = 'acts';
 
+    var ICON = {
+      speak: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+      up: '<svg viewBox="0 0 24 24"><path d="M7 22V10l5-7 1.2.6a2 2 0 0 1 1 2.5L13 10h5.2a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17 21H7z"/><path d="M7 10H3v12h4"/></svg>',
+      down: '<svg viewBox="0 0 24 24"><path d="M17 2v12l-5 7-1.2-.6a2 2 0 0 1-1-2.5L11 14H5.8a2 2 0 0 1-2-2.4l1.3-7A2 2 0 0 1 7 3h10z"/><path d="M17 14h4V2h-4"/></svg>',
+      copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>'
+    };
     var like = document.createElement('button');
-    like.className = 'act'; like.textContent = 'Like';
+    like.className = 'act'; like.innerHTML = ICON.up; like.title = 'Like';
     var dis = document.createElement('button');
-    dis.className = 'act'; dis.textContent = 'Dislike';
+    dis.className = 'act'; dis.innerHTML = ICON.down; dis.title = 'Dislike';
     var copy = document.createElement('button');
-    copy.className = 'act'; copy.textContent = 'Copy';
+    copy.className = 'act'; copy.innerHTML = ICON.copy; copy.title = 'Copy';
     var say = document.createElement('button');
-    say.className = 'act'; say.textContent = 'Suniye';
+    say.className = 'act'; say.innerHTML = ICON.speak; say.title = 'Suniye';
 
     like.addEventListener('click', function () {
       like.classList.add('on'); dis.classList.remove('on');
@@ -178,15 +186,15 @@
     copy.addEventListener('click', function () {
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(function () {
-          copy.textContent = 'Copy ho gaya';
-          setTimeout(function () { copy.textContent = 'Copy'; }, 1400);
+          copy.style.color = '#22c55e';
+          setTimeout(function () { copy.style.color = ''; }, 1400);
         });
       } else {
         var ta = document.createElement('textarea');
         ta.value = text; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); copy.textContent = 'Copy ho gaya'; } catch (e) {}
+        try { document.execCommand('copy'); copy.style.color = '#22c55e'; } catch (e) {}
         ta.remove();
-        setTimeout(function () { copy.textContent = 'Copy'; }, 1400);
+        setTimeout(function () { copy.style.color = ''; }, 1400);
       }
     });
     say.addEventListener('click', function () {
