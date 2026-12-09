@@ -42,6 +42,12 @@
   .act.on{color:var(--gold);border-color:rgba(255,197,61,.5);background:rgba(255,197,61,.1)}
   .mic{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;font-weight:900;cursor:pointer}
   .mic.rec{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.5);color:#ff9b9b}
+  .photo{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);cursor:pointer;display:grid;place-items:center;padding:0}
+  .photo svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .preview{display:none;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px}
+  .preview img{width:44px;height:44px;object-fit:cover;border-radius:8px}
+  .preview span{flex:1;font-size:12.5px;color:var(--muted)}
+  .preview button{background:transparent;border:0;color:#ff8b8b;font-weight:900;font-size:16px;cursor:pointer;padding:4px 6px}
   .fb{margin:14px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
   .fb label{display:block;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;font-weight:800;color:#cfc7ea;margin-bottom:6px}
   .fb textarea{width:100%;min-height:60px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit;font-size:13.5px;resize:none}
@@ -76,8 +82,17 @@
 </main>
 
 <footer>
+  <div class="preview" id="preview">
+    <img id="prevImg" alt="photo" />
+    <span>Photo jud gayi - ab sawaal likhiye</span>
+    <button id="clearImg" title="hatao">&times;</button>
+  </div>
   <div class="row">
     <textarea id="input" rows="1" placeholder="Kuch bhi poochhiye..."></textarea>
+    <button class="photo" id="photoBtn" title="Photo bhejiye">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/><path d="M8 5l1.4-2h5.2L16 5"/></svg>
+    </button>
+    <input type="file" id="photoInput" accept="image/*" style="display:none" />
     <button class="mic" id="mic" title="Bolkar poochhiye">&#127908;</button>
     <button class="send" id="send">&#8593;</button>
   </div>
@@ -95,6 +110,7 @@
   var setupBox = document.getElementById('setupBox');
 
   var history = [];
+  var pendingImage = null;  // {mime, data}
   var system = 'You are Chirag AI, a friendly assistant for Indian users. ' +
     'IMPORTANT: Always reply in the SAME language the user used. ' +
     'If they write Hindi in Devanagari, reply in Hindi Devanagari. ' +
@@ -355,13 +371,21 @@
     send.disabled = true;
     try {
       async function callModel(modelName) {
+        var contents = history.slice(-12);
+        // agar photo juda hai to usko is message ke saath bhejiye
+        if (pendingImage && contents.length) {
+          var last = contents[contents.length - 1];
+          last.parts = last.parts.concat([{
+            inlineData: { mimeType: pendingImage.mime, data: pendingImage.data }
+          }]);
+        }
         return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName +
           ':generateContent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
-            contents: history.slice(-12)
+            contents: contents
           })
         });
       }
@@ -392,6 +416,7 @@
         }
         return;
       }
+      clearImage();
       var parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
       var reply = parts ? parts.map(function (p) { return p.text || ''; }).join('') : '';
       if (!reply) reply = 'Koi jawab nahi mila. Dobara poochhiye.';
@@ -407,7 +432,8 @@
 
   function submit() {
     var t = input.value.trim();
-    if (t.length < 2) { input.value = ''; return; }
+    if (t.length < 2 && !pendingImage) { input.value = ''; return; }
+    if (t.length < 2 && pendingImage) t = 'Is photo me kya hai? Bataiye.';
     input.value = '';
     input.style.height = 'auto';
     ask(t);
@@ -425,6 +451,43 @@
   document.querySelectorAll('.chip').forEach(function (c) {
     c.addEventListener('click', function () { ask(c.textContent); });
   });
+
+  // ---- photo bhejiye ----
+  var photoBtn = document.getElementById('photoBtn');
+  var photoInput = document.getElementById('photoInput');
+  var preview = document.getElementById('preview');
+  var prevImg = document.getElementById('prevImg');
+
+  function clearImage() {
+    pendingImage = null;
+    if (preview) preview.style.display = 'none';
+    if (photoInput) photoInput.value = '';
+  }
+
+  if (photoBtn && photoInput) {
+    photoBtn.addEventListener('click', function () { photoInput.click(); });
+    photoInput.addEventListener('change', function () {
+      var f = photoInput.files && photoInput.files[0];
+      if (!f) return;
+      if (f.size > 5 * 1024 * 1024) {
+        add('bot', 'Photo bahut badi hai (5 MB se zyada). Chhoti photo chuniye.');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var res = String(reader.result || '');
+        var comma = res.indexOf(',');
+        pendingImage = { mime: f.type || 'image/jpeg', data: res.slice(comma + 1) };
+        prevImg.src = res;
+        preview.style.display = 'flex';
+        input.focus();
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+
+  var clearImgBtn = document.getElementById('clearImg');
+  if (clearImgBtn) clearImgBtn.addEventListener('click', clearImage);
 
   // ---- mic (bolkar poochhiye) ----
   var mic = document.getElementById('mic');
