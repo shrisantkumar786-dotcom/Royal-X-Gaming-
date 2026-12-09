@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chirag AI</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#08060f" />
+<style>
+  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.1);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--me:#2a2140}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;height:100dvh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:9px;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(10,7,18,.95)}
+  .mark{width:34px;height:34px;border-radius:10px;display:block;object-fit:cover}
+  .brand{font-weight:900;font-size:15px;letter-spacing:.4px}
+  .x{color:var(--gold)}
+  .spacer{flex:1}
+  .gear{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:800;cursor:pointer}
+  main{flex:1;overflow-y:auto;padding:16px 14px 8px}
+  .msg{max-width:86%;padding:11px 14px;border-radius:14px;margin-bottom:10px;font-size:14.5px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
+  .bot{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
+  .user{background:var(--me);margin-left:auto;border-bottom-right-radius:5px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer}
+  footer{border-top:1px solid var(--line);padding:10px 12px 14px;background:rgba(10,7,18,.96)}
+  .row{display:flex;gap:8px;align-items:flex-end}
+  textarea{flex:1;resize:none;max-height:120px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--text);font:inherit;font-size:15px;line-height:1.4}
+  textarea:focus{outline:none;border-color:rgba(255,197,61,.6)}
+  .send{width:46px;height:46px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;font-size:18px;font-weight:900;cursor:pointer}
+  .send:disabled{opacity:.5}
+  .setup{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .setup h3{margin:0 0 6px;font-size:15px}
+  .setup p{margin:0 0 10px;color:var(--muted);font-size:12.5px}
+  .setup input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);font:inherit;font-size:14px;margin-bottom:10px}
+  .setup button{width:100%;padding:12px;border-radius:11px;border:0;font-weight:900;font-size:14px;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;cursor:pointer}
+  .hide{display:none}
+  .typing{color:var(--muted);font-size:13px;padding:4px 2px 10px}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px 2px}
+  .act{display:grid;place-items:center;width:34px;height:30px;background:transparent;border:1px solid transparent;color:#8d87a8;border-radius:8px;cursor:pointer;padding:0}
+  .act svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .act:hover{background:rgba(255,255,255,.05)}
+  .act.on{color:var(--gold);border-color:rgba(255,197,61,.5);background:rgba(255,197,61,.1)}
+  .mic{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;font-weight:900;cursor:pointer}
+  .mic.rec{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.5);color:#ff9b9b}
+  .fb{margin:14px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .fb label{display:block;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;font-weight:800;color:#cfc7ea;margin-bottom:6px}
+  .fb textarea{width:100%;min-height:60px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit;font-size:13.5px;resize:none}
+  .fb button{margin-top:8px;width:100%;padding:11px;border-radius:10px;border:0;font-weight:900;font-size:13.5px;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <img class="mark" src="play/chirag-512.png" alt="Chirag AI" />
+  <span class="brand">CHIRAG <span class="x">AI</span></span>
+  <span class="spacer"></span>
+  <button class="gear" id="setupBtn">Setup</button>
+</header>
+
+<main id="chat">
+  <div class="setup" id="setupBox">
+    <h3>Gemini API key daaliye</h3>
+    <p>Free key yahan se milegi: aistudio.google.com/apikey — key sirf isi phone me save hoti hai.</p>
+    <input id="keyInput" type="password" placeholder="AIza..." />
+    <button id="saveKey">Key save kariye</button>
+    <button id="checkKey" style="margin-top:8px;background:rgba(255,255,255,.07);color:#f4f1ff;border:1px solid rgba(255,255,255,.12)">Key check kariye</button>
+  </div>
+
+  <div class="chips" id="chips">
+    <span class="chip">Free Fire tournament kaise join karun?</span>
+    <span class="chip">Coins kaise kamau?</span>
+    <span class="chip">Room ID kahan milega?</span>
+  </div>
+
+  <div id="msgs"></div>
+
+</main>
+
+<footer>
+  <div class="row">
+    <textarea id="input" rows="1" placeholder="Kuch bhi poochhiye..."></textarea>
+    <button class="mic" id="mic" title="Bolkar poochhiye">&#127908;</button>
+    <button class="send" id="send">&#8593;</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var KKEY = 'rx_gemini_key';
+  var MODEL = localStorage.getItem('rx_model') || 'gemini-3.8-flash';
+  var MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
+  var msgs = document.getElementById('msgs');
+  var input = document.getElementById('input');
+  var send = document.getElementById('send');
+  var keyInput = document.getElementById('keyInput');
+  var setupBox = document.getElementById('setupBox');
+
+  var history = [];
+  var system = 'You are Chirag AI, a friendly assistant for Indian users. ' +
+    'IMPORTANT: Always reply in the SAME language the user used. ' +
+    'If they write Hindi in Devanagari, reply in Hindi Devanagari. ' +
+    'If they write Hinglish (Hindi words in Latin letters), reply in Hinglish. ' +
+    'If they write Bhojpuri, Marathi, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Punjabi, Odia, Urdu or English, reply in that same language and script. ' +
+    'Keep answers short, simple and practical. ' +
+    'Never promise real money, cash prizes, betting or gambling.';
+
+  keyInput.value = localStorage.getItem(KKEY) || '';
+  if (keyInput.value) setupBox.classList.add('hide');
+
+  document.getElementById('setupBtn').addEventListener('click', function () {
+    setupBox.classList.toggle('hide');
+  });
+
+  document.getElementById('checkKey').addEventListener('click', async function () {
+    var k = (keyInput.value || localStorage.getItem(KKEY) || '').trim();
+    if (!k) { add('bot', 'Pehle key paste kariye.'); return; }
+    add('bot', 'Key check kar rahe hain...');
+    try {
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': k }
+      });
+      if (r.ok) {
+        add('bot', 'Key sahi hai. Ab sawaal poochhiye.');
+      } else {
+        var d = await r.json().catch(function () { return {}; });
+        var msg = (d && d.error && d.error.message) || ('Error ' + r.status);
+        add('bot', 'Key kaam nahi kar rahi: ' + msg);
+      }
+    } catch (e) {
+      add('bot', 'Check nahi ho paya: ' + e.message);
+    }
+  });
+
+  document.getElementById('saveKey').addEventListener('click', function () {
+    var k = keyInput.value.trim().replace(/\s+/g, '');
+    if (!k) return;
+    var okPrefix = (k.indexOf('AIza') === 0) || (k.indexOf('AQ.') === 0) || (k.indexOf('AQ') === 0);
+    if (!okPrefix || k.length < 20) {
+      setupBox.classList.remove('hide');
+      add('bot', 'Yeh key sahi nahi lag rahi. Key "AIza..." ya "AQ..." se shuru hoti hai.\n\naistudio.google.com/apikey se copy button dabakar poori key copy kariye.', false);
+      return;
+    }
+    localStorage.setItem(KKEY, k);
+    setupBox.classList.add('hide');
+    add('bot', 'Key save ho gayi. Ab kuch bhi poochhiye.');
+  });
+
+  function langOf(text) {
+    if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN';
+    if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN';
+    if (/[\u0A80-\u0AFF]/.test(text)) return 'gu-IN';
+    if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN';
+    if (/[\u0C00-\u0C7F]/.test(text)) return 'te-IN';
+    if (/[\u0C80-\u0CFF]/.test(text)) return 'kn-IN';
+    if (/[\u0D00-\u0D7F]/.test(text)) return 'ml-IN';
+    if (/[\u0B00-\u0B7F]/.test(text)) return 'or-IN';
+    if (/[\u0600-\u06FF]/.test(text)) return 'ur-IN';
+    if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+    return 'en-IN';
+  }
+
+  function pcmToWav(bytes, rate, channels, bits) {
+    var blockAlign = channels * bits / 8;
+    var dataSize = bytes.length;
+    var buf = new ArrayBuffer(44 + dataSize);
+    var v = new DataView(buf);
+    function str(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+    str(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, channels, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * blockAlign, true); v.setUint16(32, blockAlign, true);
+    v.setUint16(34, bits, true); str(36, 'data'); v.setUint32(40, dataSize, true);
+    new Uint8Array(buf, 44).set(bytes);
+    return buf;
+  }
+
+  async function geminiSpeak(text) {
+    var key = localStorage.getItem(KKEY) || '';
+    if (!key) return false;
+    try {
+      var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: text }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } }
+          }
+        })
+      });
+      if (!res.ok) return false;
+      var d = await res.json();
+      var parts = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+      var inline = parts && parts[0] && parts[0].inlineData;
+      if (!inline || !inline.data) return false;
+      var mime = inline.mimeType || '';
+      var rate = parseInt((mime.match(/rate=(\d+)/) || [])[1] || '24000', 10);
+      var bin = atob(inline.data);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var wav = pcmToWav(bytes, rate, 1, 16);
+      var url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+      var audio = new Audio(url);
+      audio.play();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function speak(text) {
+    var synth = window.speechSynthesis || window.webkitSpeechSynthesis;
+    var Utter = window.SpeechSynthesisUtterance || window.webkitSpeechSynthesisUtterance;
+
+    if (!synth || !Utter) {
+      geminiSpeak(text).then(function (ok) {
+        if (!ok) add('bot', 'Aawaz nahi chali. Chrome me kholiye ya phone me Text-to-Speech on kariye.');
+      });
+      return;
+    }
+
+    try {
+      synth.cancel();
+      var u = new Utter(text);
+      u.lang = langOf(text);
+      u.rate = 1;
+      var voices = synth.getVoices ? (synth.getVoices() || []) : [];
+      var want = u.lang.slice(0, 2);
+      var match = voices.filter(function (v) { return v.lang && v.lang.indexOf(want) === 0; })[0];
+      if (match) u.voice = match;
+      u.onerror = function () {
+        geminiSpeak(text).then(function (ok) {
+          if (!ok) add('bot', 'Aawaz nahi chali. Chrome me kholiye ya phone me Text-to-Speech on kariye.');
+        });
+      };
+      synth.speak(u);
+    } catch (e) {
+      geminiSpeak(text);
+    }
+  }
+
+  function actions(text) {
+    var bar = document.createElement('div');
+    bar.className = 'acts';
+
+    var ICON = {
+      speak: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+      up: '<svg viewBox="0 0 24 24"><path d="M7 22V10l5-7 1.2.6a2 2 0 0 1 1 2.5L13 10h5.2a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17 21H7z"/><path d="M7 10H3v12h4"/></svg>',
+      down: '<svg viewBox="0 0 24 24"><path d="M17 2v12l-5 7-1.2-.6a2 2 0 0 1-1-2.5L11 14H5.8a2 2 0 0 1-2-2.4l1.3-7A2 2 0 0 1 7 3h10z"/><path d="M17 14h4V2h-4"/></svg>',
+      copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>'
+    };
+    var like = document.createElement('button');
+    like.className = 'act'; like.innerHTML = ICON.up; like.title = 'Like';
+    var dis = document.createElement('button');
+    dis.className = 'act'; dis.innerHTML = ICON.down; dis.title = 'Dislike';
+    var copy = document.createElement('button');
+    copy.className = 'act'; copy.innerHTML = ICON.copy; copy.title = 'Copy';
+    var say = document.createElement('button');
+    say.className = 'act'; say.innerHTML = ICON.speak; say.title = 'Suniye';
+
+    like.addEventListener('click', function () {
+      like.classList.add('on'); dis.classList.remove('on');
+      localStorage.setItem('rx_like_' + text.slice(0, 20), 'like');
+    });
+    dis.addEventListener('click', function () {
+      dis.classList.add('on'); like.classList.remove('on');
+      localStorage.setItem('rx_like_' + text.slice(0, 20), 'dislike');
+    });
+    copy.addEventListener('click', function () {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          copy.style.color = '#22c55e';
+          setTimeout(function () { copy.style.color = ''; }, 1400);
+        });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); copy.style.color = '#22c55e'; } catch (e) {}
+        ta.remove();
+        setTimeout(function () { copy.style.color = ''; }, 1400);
+      }
+    });
+    say.addEventListener('click', function () {
+      speak(text);
+      say.classList.add('on');
+      setTimeout(function () { say.classList.remove('on'); }, 1200);
+    });
+
+    bar.appendChild(like); bar.appendChild(dis); bar.appendChild(copy); bar.appendChild(say);
+    msgs.appendChild(bar);
+    return bar;
+  }
+
+  var lastBotText = '';
+
+  function add(who, text, withActions) {
+    if (who === 'bot' && text === lastBotText) return null;
+    if (who === 'bot') lastBotText = text;
+    var d = document.createElement('div');
+    d.className = 'msg ' + who;
+    d.textContent = text;
+    msgs.appendChild(d);
+    if (who === 'bot') actions(text);
+    var m = document.getElementById('chat');
+    m.scrollTop = m.scrollHeight;
+    return d;
+  }
+
+  function typing(on) {
+    var t = document.getElementById('typingBox');
+    if (on && !t) {
+      t = document.createElement('div');
+      t.id = 'typingBox';
+      t.className = 'typing';
+      t.textContent = 'Chirag AI likh raha hai...';
+      msgs.appendChild(t);
+      var m = document.getElementById('chat');
+      m.scrollTop = m.scrollHeight;
+    } else if (!on && t) {
+      t.remove();
+    }
+  }
+
+  async function pickModel(key, exclude) {
+    try {
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': key }
+      });
+      if (!r.ok) return null;
+      var d = await r.json();
+      var list = (d.models || []).filter(function (m) {
+        var n = (m.name || '').replace('models/', '');
+        var ok = (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1;
+        return ok && n.indexOf('flash') !== -1 && n.indexOf('tts') === -1 && n.indexOf('image') === -1 && n !== exclude;
+      });
+      if (!list.length) return null;
+      var name = list[0].name.replace('models/', '');
+      localStorage.setItem('rx_model', name);
+      return name;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function ask(text) {
+    var key = localStorage.getItem(KKEY) || '';
+    if (!key) {
+      setupBox.classList.remove('hide');
+      add('bot', 'Pehle Gemini API key daaliye (upar Setup me).');
+      return;
+    }
+    add('user', text);
+    history.push({ role: 'user', parts: [{ text: text }] });
+    typing(true);
+    send.disabled = true;
+    try {
+      async function callModel(modelName) {
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName +
+          ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: history.slice(-12)
+          })
+        });
+      }
+
+      MODEL = localStorage.getItem('rx_model') || MODEL;
+      var res = await callModel(MODEL);
+      var data = await res.json();
+
+      // model band ho gaya ho to naya model dhoondh kar dobara try kariye
+      if (!res.ok) {
+        var em = (data && data.error && data.error.message) || '';
+        if (/no longer available|not found|not supported|does not exist/i.test(em)) {
+          var better = await pickModel(key, MODEL);
+          if (better && better !== MODEL) {
+            MODEL = better;
+            res = await callModel(MODEL);
+            data = await res.json();
+          }
+        }
+      }
+      typing(false);
+      if (!res.ok) {
+        var m = (data && data.error && data.error.message) || ('Error ' + res.status);
+        if (/api key not valid|api_key_invalid|permission/i.test(m)) {
+          add('bot', 'Key galat hai ya expire ho gayi.\n\nSetup dabaiye aur aistudio.google.com/apikey se nayi key banakar poori paste kariye.', false);
+        } else {
+          add('bot', 'Nahi chala: ' + m);
+        }
+        return;
+      }
+      var parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+      var reply = parts ? parts.map(function (p) { return p.text || ''; }).join('') : '';
+      if (!reply) reply = 'Koi jawab nahi mila. Dobara poochhiye.';
+      add('bot', reply);
+      history.push({ role: 'model', parts: [{ text: reply }] });
+    } catch (e) {
+      typing(false);
+      add('bot', 'Internet ya key me dikkat: ' + e.message);
+    } finally {
+      send.disabled = false;
+    }
+  }
+
+  function submit() {
+    var t = input.value.trim();
+    if (t.length < 2) { input.value = ''; return; }
+    input.value = '';
+    input.style.height = 'auto';
+    ask(t);
+  }
+
+  send.addEventListener('click', submit);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+  });
+  input.addEventListener('input', function () {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  });
+
+  document.querySelectorAll('.chip').forEach(function (c) {
+    c.addEventListener('click', function () { ask(c.textContent); });
+  });
+
+  // ---- mic (bolkar poochhiye) ----
+  var mic = document.getElementById('mic');
+  var recog = null;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    recog = new SR();
+    recog.lang = 'hi-IN';  // Hindi; browser apne aap adjust karta hai
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+    recog.onresult = function (ev) {
+      var said = (ev.results[0][0].transcript || '').trim();
+      mic.classList.remove('rec');
+      if (said.length < 2) return;
+      input.value = said;
+      ask(said);
+    };
+    recog.onerror = function () {
+      mic.classList.remove('rec');
+      add('bot', 'Aawaz nahi pakad paya. Dobara dabaiye ya likh dijiye.', false);
+    };
+    recog.onend = function () { mic.classList.remove('rec'); };
+    mic.addEventListener('click', function () {
+      if (mic.classList.contains('rec')) { recog.stop(); return; }
+      mic.classList.add('rec');
+      try { recog.start(); } catch (e) { mic.classList.remove('rec'); }
+    });
+  } else {
+    mic.addEventListener('click', function () {
+      add('bot', 'Is browser me aawaz support nahi hai. Chrome me kholiye.', false);
+    });
+  }
+
+  add('bot', 'Namaste! Main Chirag AI hoon. Free Fire tournaments, coins, room ID - kuch bhi poochhiye.');
+})();
+</script>
+</body>
+</html>
