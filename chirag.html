@@ -158,18 +158,30 @@
   }
 
   function speak(text) {
-    if (!('speechSynthesis' in window)) {
-      add('bot', 'Is phone me aawaz support nahi hai.', false);
+    var synth = window.speechSynthesis || window.webkitSpeechSynthesis;
+    var Utter = window.SpeechSynthesisUtterance || window.webkitSpeechSynthesisUtterance;
+
+    if (!synth || !Utter) {
+      add('bot', 'Is browser me aawaz nahi chalti. Chrome me kholiye (3 dots → Open in Chrome).');
       return;
     }
-    window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = langOf(text);
-    u.rate = 1;
-    var voices = window.speechSynthesis.getVoices() || [];
-    var match = voices.filter(function (v) { return v.lang && v.lang.indexOf(u.lang.slice(0, 2)) === 0; })[0];
-    if (match) u.voice = match;
-    window.speechSynthesis.speak(u);
+
+    try {
+      synth.cancel();
+      var u = new Utter(text);
+      u.lang = langOf(text);
+      u.rate = 1;
+      var voices = synth.getVoices ? (synth.getVoices() || []) : [];
+      var want = u.lang.slice(0, 2);
+      var match = voices.filter(function (v) { return v.lang && v.lang.indexOf(want) === 0; })[0];
+      if (match) u.voice = match;
+      u.onerror = function () {
+        add('bot', 'Aawaz nahi chali. Phone me Google Text-to-Speech on hai ya nahi, woh check kariye.');
+      };
+      synth.speak(u);
+    } catch (e) {
+      add('bot', 'Aawaz nahi chali: ' + e.message);
+    }
   }
 
   function actions(text) {
@@ -224,7 +236,11 @@
     return bar;
   }
 
+  var lastBotText = '';
+
   function add(who, text, withActions) {
+    if (who === 'bot' && text === lastBotText) return null;
+    if (who === 'bot') lastBotText = text;
     var d = document.createElement('div');
     d.className = 'msg ' + who;
     d.textContent = text;
