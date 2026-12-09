@@ -111,9 +111,10 @@
   document.getElementById('saveKey').addEventListener('click', function () {
     var k = keyInput.value.trim().replace(/\s+/g, '');
     if (!k) return;
-    if (k.indexOf('AIza') !== 0 || k.length < 30) {
+    var okPrefix = (k.indexOf('AIza') === 0) || (k.indexOf('AQ.') === 0) || (k.indexOf('AQ') === 0);
+    if (!okPrefix || k.length < 20) {
       setupBox.classList.remove('hide');
-      add('bot', 'Yeh key sahi nahi lag rahi. Key "AIza" se shuru hoti hai aur lambi hoti hai.\n\naistudio.google.com/apikey se nayi key banaiye aur poori copy kariye.', false);
+      add('bot', 'Yeh key sahi nahi lag rahi. Key "AIza..." ya "AQ..." se shuru hoti hai.\n\naistudio.google.com/apikey se copy button dabakar poori key copy kariye.', false);
       return;
     }
     localStorage.setItem(KKEY, k);
@@ -216,9 +217,9 @@
     send.disabled = true;
     try {
       var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL +
-        ':generateContent?key=' + encodeURIComponent(key), {
+        ':generateContent', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: history.slice(-12)
