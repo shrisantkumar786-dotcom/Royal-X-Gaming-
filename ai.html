@@ -370,7 +370,9 @@
     typing(true);
     send.disabled = true;
     try {
-      async function callModel(modelName) {
+      async function callModel(modelName, timeoutMs) {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 60000);
         var contents = history.slice(-12);
         // agar photo juda hai to usko is message ke saath bhejiye
         if (pendingImage && contents.length) {
@@ -382,16 +384,17 @@
         return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName +
           ':generateContent', {
           method: 'POST',
+          signal: ctrl.signal,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
             contents: contents
           })
-        });
+        }).finally(function () { clearTimeout(timer); });
       }
 
       MODEL = localStorage.getItem('rx_model') || MODEL;
-      var res = await callModel(MODEL);
+      var res = await callModel(MODEL, 60000);
       var data = await res.json();
 
       // model band ho gaya ho to naya model dhoondh kar dobara try kariye
@@ -424,7 +427,11 @@
       history.push({ role: 'model', parts: [{ text: reply }] });
     } catch (e) {
       typing(false);
-      add('bot', 'Internet ya key me dikkat: ' + e.message);
+      if (e && e.name === 'AbortError') {
+        add('bot', 'Jawab aane me bahut time lag raha hai. Internet check kariye ya chhoti photo bhejiye.');
+      } else {
+        add('bot', 'Internet ya key me dikkat: ' + e.message);
+      }
     } finally {
       send.disabled = false;
     }
@@ -469,18 +476,36 @@
     photoInput.addEventListener('change', function () {
       var f = photoInput.files && photoInput.files[0];
       if (!f) return;
-      if (f.size > 5 * 1024 * 1024) {
-        add('bot', 'Photo bahut badi hai (5 MB se zyada). Chhoti photo chuniye.');
+      if (f.size > 20 * 1024 * 1024) {
+        add('bot', 'Photo bahut badi hai (20 MB se zyada). Chhoti photo chuniye.');
         return;
       }
       var reader = new FileReader();
       reader.onload = function () {
         var res = String(reader.result || '');
-        var comma = res.indexOf(',');
-        pendingImage = { mime: f.type || 'image/jpeg', data: res.slice(comma + 1) };
-        prevImg.src = res;
-        preview.style.display = 'flex';
-        input.focus();
+        var img = new Image();
+        img.onload = function () {
+          // photo ko 1024px tak chhota kariye - upload fast rahega
+          var max = 1024;
+          var w = img.width, h = img.height;
+          if (w > max || h > max) {
+            var r = Math.min(max / w, max / h);
+            w = Math.round(w * r); h = Math.round(h * r);
+          }
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          var out = cv.toDataURL('image/jpeg', 0.82);
+          var comma = out.indexOf(',');
+          pendingImage = { mime: 'image/jpeg', data: out.slice(comma + 1) };
+          prevImg.src = out;
+          preview.style.display = 'flex';
+          input.focus();
+        };
+        img.onerror = function () {
+          add('bot', 'Yeh photo padhi nahi ja saki. Doosri photo chuniye.');
+        };
+        img.src = res;
       };
       reader.readAsDataURL(f);
     });
