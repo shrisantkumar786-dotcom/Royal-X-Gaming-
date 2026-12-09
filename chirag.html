@@ -96,10 +96,13 @@
   var setupBox = document.getElementById('setupBox');
 
   var history = [];
-  var system = 'You are Chirag AI, the assistant inside the Royal X Gaming app for Indian gamers. ' +
-    'Answer in simple Hinglish (Hindi in Latin letters) unless the user writes in English. ' +
-    'Keep answers short and practical. You help with: Free Fire tournaments, room IDs, coins, wallet, store, leaderboard, and app help. ' +
-    'Never promise real money, cash prizes, betting or gambling. If asked about real-money gaming, explain that it is banned in India.';
+  var system = 'You are Chirag AI, a friendly assistant for Indian users. ' +
+    'IMPORTANT: Always reply in the SAME language the user used. ' +
+    'If they write Hindi in Devanagari, reply in Hindi Devanagari. ' +
+    'If they write Hinglish (Hindi words in Latin letters), reply in Hinglish. ' +
+    'If they write Bhojpuri, Marathi, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Punjabi, Odia, Urdu or English, reply in that same language and script. ' +
+    'Keep answers short, simple and practical. ' +
+    'Never promise real money, cash prizes, betting or gambling.';
 
   keyInput.value = localStorage.getItem(KKEY) || '';
   if (keyInput.value) setupBox.classList.add('hide');
@@ -122,13 +125,32 @@
     add('bot', 'Key save ho gayi. Ab kuch bhi poochhiye.');
   });
 
+  function langOf(text) {
+    if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN';
+    if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN';
+    if (/[\u0A80-\u0AFF]/.test(text)) return 'gu-IN';
+    if (/[\u0B80-\u0BFF]/.test(text)) return 'ta-IN';
+    if (/[\u0C00-\u0C7F]/.test(text)) return 'te-IN';
+    if (/[\u0C80-\u0CFF]/.test(text)) return 'kn-IN';
+    if (/[\u0D00-\u0D7F]/.test(text)) return 'ml-IN';
+    if (/[\u0B00-\u0B7F]/.test(text)) return 'or-IN';
+    if (/[\u0600-\u06FF]/.test(text)) return 'ur-IN';
+    if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+    return 'en-IN';
+  }
+
   function speak(text) {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) {
+      add('bot', 'Is phone me aawaz support nahi hai.', false);
+      return;
+    }
     window.speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
-    var hasHindi = /[\u0900-\u097F]/.test(text);
-    u.lang = hasHindi ? 'hi-IN' : 'en-IN';
+    u.lang = langOf(text);
     u.rate = 1;
+    var voices = window.speechSynthesis.getVoices() || [];
+    var match = voices.filter(function (v) { return v.lang && v.lang.indexOf(u.lang.slice(0, 2)) === 0; })[0];
+    if (match) u.voice = match;
     window.speechSynthesis.speak(u);
   }
 
@@ -276,7 +298,7 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
     recog = new SR();
-    recog.lang = 'hi-IN';
+    recog.lang = 'hi-IN';  // Hindi; browser apne aap adjust karta hai
     recog.interimResults = false;
     recog.maxAlternatives = 1;
     recog.onresult = function (ev) {
