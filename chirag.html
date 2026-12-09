@@ -72,11 +72,6 @@
 
   <div id="msgs"></div>
 
-  <div class="fb" id="fbBox">
-    <label for="fbText">Comment ya sujhav</label>
-    <textarea id="fbText" placeholder="Kaisa laga? Kya sudhaar chahiye?"></textarea>
-    <button id="fbSend">Comment bhejiye</button>
-  </div>
 </main>
 
 <footer>
@@ -329,22 +324,6 @@
   } else {
     mic.addEventListener('click', function () {
       add('bot', 'Is browser me aawaz support nahi hai. Chrome me kholiye.', false);
-    });
-  }
-
-  // ---- comment box ----
-  var fbSend = document.getElementById('fbSend');
-  if (fbSend) {
-    fbSend.addEventListener('click', function () {
-      var t = document.getElementById('fbText').value.trim();
-      if (!t) return;
-      var all = [];
-      try { all = JSON.parse(localStorage.getItem('rx_comments') || '[]'); } catch (e) { all = []; }
-      all.push({ text: t, at: new Date().toISOString() });
-      localStorage.setItem('rx_comments', JSON.stringify(all));
-      document.getElementById('fbText').value = '';
-      fbSend.textContent = 'Bhej diya - shukriya!';
-      setTimeout(function () { fbSend.textContent = 'Comment bhejiye'; }, 1600);
     });
   }
 
