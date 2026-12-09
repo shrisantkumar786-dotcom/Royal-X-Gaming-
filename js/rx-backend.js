@@ -71,6 +71,13 @@
     location.href = url;
   }
 
+  async function updatePassword(password) {
+    return api('/auth/v1/user', {
+      method: 'PUT',
+      body: JSON.stringify({ password: password })
+    });
+  }
+
   async function recover(email) {
     return api('/auth/v1/recover', {
       method: 'POST',
@@ -162,6 +169,7 @@
     sendOtp: sendOtp,
     signUp: signUp,
     recover: recover,
+    updatePassword: updatePassword,
     signInWithGoogle: signInWithGoogle,
     signIn: signIn,
     anonymousLogin: anonymousLogin,

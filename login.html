@@ -152,7 +152,11 @@
     var sb = document.getElementById('sessionBox');
     sb.classList.remove('hide');
     sb.innerHTML = 'Aap pehle se login hain. <a href="wallet.html" style="color:#ffc53d">Wallet kholiye</a> ' +
-      'ya <a href="#" id="clearSession" style="color:#ffc53d">logout</a> karke dobara login kariye.';
+      'ya <a href="#" id="clearSession" style="color:#ffc53d">logout</a> karke dobara login kariye.' +
+      '<div style="margin-top:10px"><label for="newPass">Naya password set karna hai?</label>' +
+      '<input id="newPass" type="password" placeholder="kam se kam 6 akshar" />' +
+      '<button class="ghost" id="setPass">Naya password save kariye</button>' +
+      '<div class="note" id="passMsg"></div></div>';
     var cs = document.getElementById('clearSession');
     if (cs) cs.addEventListener('click', function (ev) {
       ev.preventDefault();
@@ -190,6 +194,27 @@
         rm.textContent = 'Nahi bheja ja saka: ' + e.message;
       } finally {
         resetBtn.disabled = false;
+      }
+    });
+  }
+
+  var setPassBtn = document.getElementById('setPass');
+  if (setPassBtn) {
+    setPassBtn.addEventListener('click', async function () {
+      var np = document.getElementById('newPass').value;
+      var pm = document.getElementById('passMsg');
+      if (!np || np.length < 6) { pm.className = 'note err'; pm.textContent = 'Kam se kam 6 akshar ka password.'; return; }
+      setPassBtn.disabled = true;
+      pm.className = 'note'; pm.textContent = 'Save ho raha hai...';
+      try {
+        await RXBackend.updatePassword(np);
+        pm.className = 'note ok';
+        pm.textContent = 'Password save ho gaya. Ab isi se login kar sakte hain.';
+      } catch (e) {
+        pm.className = 'note err';
+        pm.textContent = 'Nahi hua: ' + e.message;
+      } finally {
+        setPassBtn.disabled = false;
       }
     });
   }
