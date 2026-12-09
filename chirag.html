@@ -35,6 +35,15 @@
   .setup button{width:100%;padding:12px;border-radius:11px;border:0;font-weight:900;font-size:14px;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;cursor:pointer}
   .hide{display:none}
   .typing{color:var(--muted);font-size:13px;padding:4px 2px 10px}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px 2px}
+  .act{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer}
+  .act.on{color:var(--gold);border-color:rgba(255,197,61,.5);background:rgba(255,197,61,.1)}
+  .mic{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--text);font-size:15px;font-weight:900;cursor:pointer}
+  .mic.rec{background:rgba(239,68,68,.2);border-color:rgba(239,68,68,.5);color:#ff9b9b}
+  .fb{margin:14px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .fb label{display:block;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;font-weight:800;color:#cfc7ea;margin-bottom:6px}
+  .fb textarea{width:100%;min-height:60px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit;font-size:13.5px;resize:none}
+  .fb button{margin-top:8px;width:100%;padding:11px;border-radius:10px;border:0;font-weight:900;font-size:13.5px;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a;cursor:pointer}
 </style>
 </head>
 <body>
@@ -60,11 +69,18 @@
   </div>
 
   <div id="msgs"></div>
+
+  <div class="fb" id="fbBox">
+    <label for="fbText">Comment ya sujhav</label>
+    <textarea id="fbText" placeholder="Kaisa laga? Kya sudhaar chahiye?"></textarea>
+    <button id="fbSend">Comment bhejiye</button>
+  </div>
 </main>
 
 <footer>
   <div class="row">
     <textarea id="input" rows="1" placeholder="Kuch bhi poochhiye..."></textarea>
+    <button class="mic" id="mic" title="Bolkar poochhiye">&#127908;</button>
     <button class="send" id="send">&#8593;</button>
   </div>
 </footer>
@@ -100,11 +116,68 @@
     add('bot', 'Key save ho gayi. Ab kuch bhi poochhiye.');
   });
 
-  function add(who, text) {
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    var hasHindi = /[\u0900-\u097F]/.test(text);
+    u.lang = hasHindi ? 'hi-IN' : 'en-IN';
+    u.rate = 1;
+    window.speechSynthesis.speak(u);
+  }
+
+  function actions(text) {
+    var bar = document.createElement('div');
+    bar.className = 'acts';
+
+    var like = document.createElement('button');
+    like.className = 'act'; like.textContent = 'Like';
+    var dis = document.createElement('button');
+    dis.className = 'act'; dis.textContent = 'Dislike';
+    var copy = document.createElement('button');
+    copy.className = 'act'; copy.textContent = 'Copy';
+    var say = document.createElement('button');
+    say.className = 'act'; say.textContent = 'Suniye';
+
+    like.addEventListener('click', function () {
+      like.classList.add('on'); dis.classList.remove('on');
+      localStorage.setItem('rx_like_' + text.slice(0, 20), 'like');
+    });
+    dis.addEventListener('click', function () {
+      dis.classList.add('on'); like.classList.remove('on');
+      localStorage.setItem('rx_like_' + text.slice(0, 20), 'dislike');
+    });
+    copy.addEventListener('click', function () {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function () {
+          copy.textContent = 'Copy ho gaya';
+          setTimeout(function () { copy.textContent = 'Copy'; }, 1400);
+        });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); copy.textContent = 'Copy ho gaya'; } catch (e) {}
+        ta.remove();
+        setTimeout(function () { copy.textContent = 'Copy'; }, 1400);
+      }
+    });
+    say.addEventListener('click', function () {
+      speak(text);
+      say.classList.add('on');
+      setTimeout(function () { say.classList.remove('on'); }, 1200);
+    });
+
+    bar.appendChild(like); bar.appendChild(dis); bar.appendChild(copy); bar.appendChild(say);
+    msgs.appendChild(bar);
+    return bar;
+  }
+
+  function add(who, text, withActions) {
     var d = document.createElement('div');
     d.className = 'msg ' + who;
     d.textContent = text;
     msgs.appendChild(d);
+    if (who === 'bot' && withActions !== false && text.length > 3) actions(text);
     var m = document.getElementById('chat');
     m.scrollTop = m.scrollHeight;
     return d;
@@ -186,6 +259,53 @@
   document.querySelectorAll('.chip').forEach(function (c) {
     c.addEventListener('click', function () { ask(c.textContent); });
   });
+
+  // ---- mic (bolkar poochhiye) ----
+  var mic = document.getElementById('mic');
+  var recog = null;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    recog = new SR();
+    recog.lang = 'hi-IN';
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+    recog.onresult = function (ev) {
+      var said = ev.results[0][0].transcript;
+      input.value = said;
+      mic.classList.remove('rec');
+      ask(said);
+    };
+    recog.onerror = function () {
+      mic.classList.remove('rec');
+      add('bot', 'Aawaz nahi pakad paya. Dobara dabaiye ya likh dijiye.', false);
+    };
+    recog.onend = function () { mic.classList.remove('rec'); };
+    mic.addEventListener('click', function () {
+      if (mic.classList.contains('rec')) { recog.stop(); return; }
+      mic.classList.add('rec');
+      try { recog.start(); } catch (e) { mic.classList.remove('rec'); }
+    });
+  } else {
+    mic.addEventListener('click', function () {
+      add('bot', 'Is browser me aawaz support nahi hai. Chrome me kholiye.', false);
+    });
+  }
+
+  // ---- comment box ----
+  var fbSend = document.getElementById('fbSend');
+  if (fbSend) {
+    fbSend.addEventListener('click', function () {
+      var t = document.getElementById('fbText').value.trim();
+      if (!t) return;
+      var all = [];
+      try { all = JSON.parse(localStorage.getItem('rx_comments') || '[]'); } catch (e) { all = []; }
+      all.push({ text: t, at: new Date().toISOString() });
+      localStorage.setItem('rx_comments', JSON.stringify(all));
+      document.getElementById('fbText').value = '';
+      fbSend.textContent = 'Bhej diya - shukriya!';
+      setTimeout(function () { fbSend.textContent = 'Comment bhejiye'; }, 1600);
+    });
+  }
 
   add('bot', 'Namaste! Main Chirag AI hoon. Free Fire tournaments, coins, room ID - kuch bhi poochhiye.');
 })();
