@@ -11,7 +11,7 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;height:100dvh;display:flex;flex-direction:column}
   header{display:flex;align-items:center;gap:9px;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(10,7,18,.95)}
-  .mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),#8b5cf6)}
+  .mark{width:34px;height:34px;border-radius:10px;display:block;object-fit:cover}
   .brand{font-weight:900;font-size:15px;letter-spacing:.4px}
   .x{color:var(--gold)}
   .spacer{flex:1}
@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <span class="mark">RX</span>
+  <img class="mark" src="play/chirag-512.png" alt="Chirag AI" />
   <span class="brand">CHIRAG <span class="x">AI</span></span>
   <span class="spacer"></span>
   <button class="gear" id="setupBtn">Setup</button>
