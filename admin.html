@@ -61,6 +61,21 @@
   </div>
 
   <div class="card">
+    <h2>Winners ko ek saath prize</h2>
+    <label for="wtour">Tournament</label>
+    <select id="wtour"></select>
+    <label for="w1">1st - email</label>
+    <input id="w1" type="email" placeholder="first@gmail.com" />
+    <label for="w2">2nd - email (optional)</label>
+    <input id="w2" type="email" placeholder="second@gmail.com" />
+    <label for="w3">3rd - email (optional)</label>
+    <input id="w3" type="email" placeholder="third@gmail.com" />
+    <div class="msg" id="splitInfo"></div>
+    <button id="batchBtn">Teeno ko prize dijiye</button>
+    <div class="msg" id="batchMsg"></div>
+  </div>
+
+  <div class="card">
     <h2>Naya tournament</h2>
     <label for="ntitle">Title</label>
     <input id="ntitle" placeholder="Free Fire Squad - Purgatory" />
@@ -100,9 +115,33 @@
 
   function key() { return (localStorage.getItem(KEY_STORE) || keyEl.value || '').trim(); }
 
+  var tours = [];
+
+  function fillSelect() {
+    var sel = document.getElementById('wtour');
+    sel.innerHTML = tours.map(function (t) {
+      return '<option value="' + t.id + '">' + t.title + ' (prize ' + t.prize_coins + ')</option>';
+    }).join('');
+    updateSplit();
+  }
+
+  function updateSplit() {
+    var sel = document.getElementById('wtour');
+    var t = tours.filter(function (x) { return x.id === sel.value; })[0];
+    var info = document.getElementById('splitInfo');
+    if (!t) { info.textContent = ''; return; }
+    var p1 = Math.round(t.prize_coins * 0.5);
+    var p2 = Math.round(t.prize_coins * 0.3);
+    var p3 = t.prize_coins - p1 - p2;
+    info.className = 'msg';
+    info.textContent = 'Prize ' + t.prize_coins + ' coins: 1st = ' + p1 + ', 2nd = ' + p2 + ', 3rd = ' + p3;
+  }
+
   function loadList() {
     var box = document.getElementById('tlist');
     RXBackend.tournaments().then(function (rows) {
+      tours = rows || [];
+      fillSelect();
       if (!rows || !rows.length) { box.innerHTML = '<div class="msg">Koi tournament nahi hai.</div>'; return; }
       box.innerHTML = rows.map(function (t) {
         return '<div class="trow" data-id="' + t.id + '">' +
@@ -134,6 +173,44 @@
       box.innerHTML = '<div class="msg err">Load nahi hua: ' + e.message + '</div>';
     });
   }
+
+  document.getElementById('wtour').addEventListener('change', updateSplit);
+
+  document.getElementById('batchBtn').addEventListener('click', async function () {
+    var m = document.getElementById('batchMsg');
+    var sel = document.getElementById('wtour');
+    var t = tours.filter(function (x) { return x.id === sel.value; })[0];
+    if (!t) { m.className = 'msg err'; m.textContent = 'Pehle tournament chuniye.'; return; }
+
+    var p1 = Math.round(t.prize_coins * 0.5);
+    var p2 = Math.round(t.prize_coins * 0.3);
+    var p3 = t.prize_coins - p1 - p2;
+    var rows = [
+      [document.getElementById('w1').value.trim(), p1, '1st prize: ' + t.title],
+      [document.getElementById('w2').value.trim(), p2, '2nd prize: ' + t.title],
+      [document.getElementById('w3').value.trim(), p3, '3rd prize: ' + t.title]
+    ].filter(function (r) { return r[0]; });
+
+    if (!rows.length) { m.className = 'msg err'; m.textContent = 'Kam se kam 1st ka email daaliye.'; return; }
+
+    m.className = 'msg'; m.textContent = 'De rahe hain...';
+    var done = [], fail = [];
+    for (var i = 0; i < rows.length; i++) {
+      try {
+        await RXBackend.adminPrize(key(), rows[i][0], rows[i][1], rows[i][2]);
+        done.push(rows[i][0] + ' -> ' + rows[i][1]);
+      } catch (e) {
+        fail.push(rows[i][0] + ': ' + e.message);
+      }
+    }
+    if (fail.length) {
+      m.className = 'msg err';
+      m.textContent = 'Kuch fail hue - ' + fail.join(' | ') + (done.length ? ' | Done: ' + done.join(', ') : '');
+    } else {
+      m.className = 'msg ok';
+      m.textContent = 'Prize de diya: ' + done.join(', ');
+    }
+  });
 
   document.getElementById('prizeBtn').addEventListener('click', async function () {
     var m = document.getElementById('prizeMsg');
