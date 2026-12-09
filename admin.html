@@ -150,11 +150,30 @@
           '<label>Room ID</label><input class="room" value="' + (t.room_id || '') + '" placeholder="12345678" />' +
           '<label>Password</label><input class="pass" value="' + (t.room_pass || '') + '" placeholder="rx123" />' +
           '<button class="ghost saveRoom">Room save kariye</button>' +
+          '<button class="ghost showPlayers">Registered players dekhein</button>' +
+          '<div class="plist"></div>' +
           '<div class="msg"></div></div>';
       }).join('');
 
       box.querySelectorAll('.trow').forEach(function (el) {
         var id = el.getAttribute('data-id');
+        el.querySelector('.showPlayers').addEventListener('click', async function () {
+          var box2 = el.querySelector('.plist');
+          box2.innerHTML = '<div class="msg">Load ho raha hai...</div>';
+          try {
+            var rows = await RXBackend.adminRegistrations(key(), id);
+            if (!rows || !rows.length) {
+              box2.innerHTML = '<div class="msg">Abhi koi register nahi hua.</div>';
+              return;
+            }
+            box2.innerHTML = rows.map(function (r, i) {
+              return '<div class="msg" style="color:#f4f1ff;font-weight:700">' + (i + 1) + '. ' + r.email + '</div>';
+            }).join('');
+          } catch (e) {
+            box2.innerHTML = '<div class="msg err">' + e.message + '</div>';
+          }
+        });
+
         el.querySelector('.saveRoom').addEventListener('click', async function () {
           var m = el.querySelector('.msg');
           var r = el.querySelector('.room').value.trim();

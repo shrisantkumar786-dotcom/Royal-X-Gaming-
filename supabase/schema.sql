@@ -349,3 +349,21 @@ begin
   return v_id;
 end; $$;
 grant execute on function public.admin_add_tournament(text, text, text, text, int, int, int, int) to anon, authenticated;
+
+
+-- 18. Registered players ki list (admin ke liye)
+create or replace function public.admin_registrations(p_key text, p_id uuid)
+returns table(email text, joined_at timestamptz)
+language plpgsql security definer as $$
+begin
+  if (select value from public.app_settings where key = 'admin_key') <> p_key then
+    raise exception 'Galat admin key';
+  end if;
+  return query
+    select u.email::text, r.created_at
+    from public.registrations r
+    join auth.users u on u.id = r.user_id
+    where r.tournament_id = p_id
+    order by r.created_at;
+end; $$;
+grant execute on function public.admin_registrations(text, uuid) to anon, authenticated;

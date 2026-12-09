@@ -132,6 +132,13 @@
     return api('/rest/v1/coin_transactions?select=reason,coins,kind,created_at&order=created_at.desc&limit=40');
   }
 
+  async function adminRegistrations(key, id) {
+    return api('/rest/v1/rpc/admin_registrations', {
+      method: 'POST',
+      body: JSON.stringify({ p_key: key, p_id: id })
+    });
+  }
+
   async function adminPrize(key, email, coins, reason) {
     return api('/rest/v1/rpc/admin_prize', {
       method: 'POST',
@@ -205,6 +212,7 @@
     claimDaily: claimDaily,
     tournaments: tournaments,
     adminPrize: adminPrize,
+    adminRegistrations: adminRegistrations,
     adminSetRoom: adminSetRoom,
     adminAddTournament: adminAddTournament,
     joinTournament: joinTournament,
