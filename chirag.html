@@ -157,12 +157,64 @@
     return 'en-IN';
   }
 
+  function pcmToWav(bytes, rate, channels, bits) {
+    var blockAlign = channels * bits / 8;
+    var dataSize = bytes.length;
+    var buf = new ArrayBuffer(44 + dataSize);
+    var v = new DataView(buf);
+    function str(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+    str(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, channels, true); v.setUint32(24, rate, true);
+    v.setUint32(28, rate * blockAlign, true); v.setUint16(32, blockAlign, true);
+    v.setUint16(34, bits, true); str(36, 'data'); v.setUint32(40, dataSize, true);
+    new Uint8Array(buf, 44).set(bytes);
+    return buf;
+  }
+
+  async function geminiSpeak(text) {
+    var key = localStorage.getItem(KKEY) || '';
+    if (!key) return false;
+    try {
+      var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: text }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } }
+          }
+        })
+      });
+      if (!res.ok) return false;
+      var d = await res.json();
+      var parts = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+      var inline = parts && parts[0] && parts[0].inlineData;
+      if (!inline || !inline.data) return false;
+      var mime = inline.mimeType || '';
+      var rate = parseInt((mime.match(/rate=(\d+)/) || [])[1] || '24000', 10);
+      var bin = atob(inline.data);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var wav = pcmToWav(bytes, rate, 1, 16);
+      var url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+      var audio = new Audio(url);
+      audio.play();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function speak(text) {
     var synth = window.speechSynthesis || window.webkitSpeechSynthesis;
     var Utter = window.SpeechSynthesisUtterance || window.webkitSpeechSynthesisUtterance;
 
     if (!synth || !Utter) {
-      add('bot', 'Is browser me aawaz nahi chalti. Chrome me kholiye (3 dots → Open in Chrome).');
+      geminiSpeak(text).then(function (ok) {
+        if (!ok) add('bot', 'Aawaz nahi chali. Chrome me kholiye ya phone me Text-to-Speech on kariye.');
+      });
       return;
     }
 
@@ -176,11 +228,13 @@
       var match = voices.filter(function (v) { return v.lang && v.lang.indexOf(want) === 0; })[0];
       if (match) u.voice = match;
       u.onerror = function () {
-        add('bot', 'Aawaz nahi chali. Phone me Google Text-to-Speech on hai ya nahi, woh check kariye.');
+        geminiSpeak(text).then(function (ok) {
+          if (!ok) add('bot', 'Aawaz nahi chali. Chrome me kholiye ya phone me Text-to-Speech on kariye.');
+        });
       };
       synth.speak(u);
     } catch (e) {
-      add('bot', 'Aawaz nahi chali: ' + e.message);
+      geminiSpeak(text);
     }
   }
 
