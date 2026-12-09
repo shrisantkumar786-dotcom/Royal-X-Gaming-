@@ -1,19 +1,42 @@
 (function () {
   var CFG = window.RX_SUPABASE || { url: '', anonKey: '' };
-  var TKEY = 'rx_token', UKEY = 'rx_user';
+  var TKEY = 'rx_token', UKEY = 'rx_user', RKEY = 'rx_refresh';
 
   function isConfigured() { return !!(CFG.url && CFG.anonKey); }
   function token() { return localStorage.getItem(TKEY) || ''; }
   function user() {
     try { return JSON.parse(localStorage.getItem(UKEY) || 'null'); } catch (e) { return null; }
   }
-  function saveSession(t, u) {
+  function saveSession(t, u, r) {
     localStorage.setItem(TKEY, t);
     localStorage.setItem(UKEY, JSON.stringify(u || {}));
+    if (r) localStorage.setItem(RKEY, r);
+  }
+
+  function refreshToken() { return localStorage.getItem(RKEY) || ''; }
+
+  async function tryRefresh() {
+    var rt = refreshToken();
+    if (!rt) return false;
+    try {
+      var res = await fetch(base() + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { 'apikey': CFG.anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: rt })
+      });
+      if (!res.ok) return false;
+      var d = await res.json();
+      if (d && d.access_token) {
+        saveSession(d.access_token, d.user, d.refresh_token);
+        return true;
+      }
+      return false;
+    } catch (e) { return false; }
   }
   function logout() {
     localStorage.removeItem(TKEY);
     localStorage.removeItem(UKEY);
+    localStorage.removeItem(RKEY);
   }
   function base() { return CFG.url.replace(/\/+$/, ''); }
 
@@ -31,6 +54,11 @@
     });
 
     // session purana ho gaya ho to bina token ke dobara koshish kariye
+    if (res.status === 401 && token() && !isRetry) {
+      var ok = await tryRefresh();
+      if (ok) return api(path, opts, true);
+    }
+
     var isRead = (opts.method || 'GET') === 'GET' && path.indexOf('/rpc/') === -1;
     if (res.status === 401 && token() && !isRetry && isRead) {
       delete headers['Authorization'];
@@ -61,7 +89,7 @@
 
   async function verifyOtp(email, code) {
     var d = await api('/auth/v1/verify', { method: 'POST', body: JSON.stringify({ email: email, token: code, type: 'email' }) });
-    if (d && d.access_token) saveSession(d.access_token, d.user);
+    if (d && d.access_token) saveSession(d.access_token, d.user, d.refresh_token);
     return d;
   }
 
@@ -97,13 +125,13 @@
       method: 'POST',
       body: JSON.stringify({ email: email, password: password })
     });
-    if (d && d.access_token) saveSession(d.access_token, d.user);
+    if (d && d.access_token) saveSession(d.access_token, d.user, d.refresh_token);
     return d;
   }
 
   async function anonymousLogin() {
     var d = await api('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {}, gotrue_meta_security: {} }) });
-    if (d && d.access_token) saveSession(d.access_token, d.user);
+    if (d && d.access_token) saveSession(d.access_token, d.user, d.refresh_token);
     return d;
   }
 
