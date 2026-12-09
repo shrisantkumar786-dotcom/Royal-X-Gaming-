@@ -109,8 +109,13 @@
   });
 
   document.getElementById('saveKey').addEventListener('click', function () {
-    var k = keyInput.value.trim();
+    var k = keyInput.value.trim().replace(/\s+/g, '');
     if (!k) return;
+    if (k.indexOf('AIza') !== 0 || k.length < 30) {
+      setupBox.classList.remove('hide');
+      add('bot', 'Yeh key sahi nahi lag rahi. Key "AIza" se shuru hoti hai aur lambi hoti hai.\n\naistudio.google.com/apikey se nayi key banaiye aur poori copy kariye.', false);
+      return;
+    }
     localStorage.setItem(KKEY, k);
     setupBox.classList.add('hide');
     add('bot', 'Key save ho gayi. Ab kuch bhi poochhiye.');
@@ -223,7 +228,11 @@
       typing(false);
       if (!res.ok) {
         var m = (data && data.error && data.error.message) || ('Error ' + res.status);
-        add('bot', 'Nahi chala: ' + m);
+        if (/api key not valid|api_key_invalid|permission/i.test(m)) {
+          add('bot', 'Key galat hai ya expire ho gayi.\n\nSetup dabaiye aur aistudio.google.com/apikey se nayi key banakar poori paste kariye.', false);
+        } else {
+          add('bot', 'Nahi chala: ' + m);
+        }
         return;
       }
       var parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
@@ -241,7 +250,7 @@
 
   function submit() {
     var t = input.value.trim();
-    if (!t) return;
+    if (t.length < 2) { input.value = ''; return; }
     input.value = '';
     input.style.height = 'auto';
     ask(t);
@@ -270,9 +279,10 @@
     recog.interimResults = false;
     recog.maxAlternatives = 1;
     recog.onresult = function (ev) {
-      var said = ev.results[0][0].transcript;
-      input.value = said;
+      var said = (ev.results[0][0].transcript || '').trim();
       mic.classList.remove('rec');
+      if (said.length < 2) return;
+      input.value = said;
       ask(said);
     };
     recog.onerror = function () {
