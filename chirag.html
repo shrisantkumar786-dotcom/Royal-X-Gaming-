@@ -86,7 +86,8 @@
 <script>
 (function () {
   var KKEY = 'rx_gemini_key';
-  var MODEL = 'gemini-2.0-flash';
+  var MODEL = localStorage.getItem('rx_model') || 'gemini-3.8-flash';
+  var MODEL_FALLBACKS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
   var msgs = document.getElementById('msgs');
   var input = document.getElementById('input');
   var send = document.getElementById('send');
@@ -320,6 +321,27 @@
     }
   }
 
+  async function pickModel(key, exclude) {
+    try {
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': key }
+      });
+      if (!r.ok) return null;
+      var d = await r.json();
+      var list = (d.models || []).filter(function (m) {
+        var n = (m.name || '').replace('models/', '');
+        var ok = (m.supportedGenerationMethods || []).indexOf('generateContent') !== -1;
+        return ok && n.indexOf('flash') !== -1 && n.indexOf('tts') === -1 && n.indexOf('image') === -1 && n !== exclude;
+      });
+      if (!list.length) return null;
+      var name = list[0].name.replace('models/', '');
+      localStorage.setItem('rx_model', name);
+      return name;
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function ask(text) {
     var key = localStorage.getItem(KKEY) || '';
     if (!key) {
@@ -332,16 +354,34 @@
     typing(true);
     send.disabled = true;
     try {
-      var res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL +
-        ':generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: history.slice(-12)
-        })
-      });
+      async function callModel(modelName) {
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelName +
+          ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: history.slice(-12)
+          })
+        });
+      }
+
+      MODEL = localStorage.getItem('rx_model') || MODEL;
+      var res = await callModel(MODEL);
       var data = await res.json();
+
+      // model band ho gaya ho to naya model dhoondh kar dobara try kariye
+      if (!res.ok) {
+        var em = (data && data.error && data.error.message) || '';
+        if (/no longer available|not found|not supported|does not exist/i.test(em)) {
+          var better = await pickModel(key, MODEL);
+          if (better && better !== MODEL) {
+            MODEL = better;
+            res = await callModel(MODEL);
+            data = await res.json();
+          }
+        }
+      }
       typing(false);
       if (!res.ok) {
         var m = (data && data.error && data.error.message) || ('Error ' + res.status);
