@@ -25,7 +25,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Database code - 8 hisson me</h1>
+  <h1>Database code - 9 hisson me</h1>
   <p class="sub">Ek-ek hissa copy kariye aur Supabase me alag-alag Run kariye. Chhota code hai, isliye select karne me dikkat nahi aayegi.</p>
 
   <div class="part">
@@ -348,6 +348,35 @@ begin
     select u.email::text, r.created_at
     from public.registrations r
     join auth.users u on u.id = r.user_id
+    where r.tournament_id = p_id
+    order by r.created_at;
+end; $$;
+grant execute on function public.admin_registrations(text, uuid) to anon, authenticated;</pre>
+  </div>
+
+  <div class="part">
+    <h2>Part 9 - Free Fire naam</h2>
+    <p>Profile me Free Fire naam, aur admin list me email ke saath naam</p>
+    <button data-part="p9">Copy Part 9</button>
+    <pre id="p9">-- 19. Free Fire naam profile me + admin list me dikhana
+alter table public.profiles add column if not exists ff_name text;
+
+drop function if exists public.admin_registrations(text, uuid);
+
+create or replace function public.admin_registrations(p_key text, p_id uuid)
+returns table(email text, ff_name text, joined_at timestamptz)
+language plpgsql security definer as $$
+begin
+  if (select value from public.app_settings where key = &#x27;admin_key&#x27;) &lt;&gt; p_key then
+    raise exception &#x27;Galat admin key&#x27;;
+  end if;
+  return query
+    select u.email::text,
+           coalesce(p.ff_name, p.name, &#x27;&#x27;)::text,
+           r.created_at
+    from public.registrations r
+    join auth.users u on u.id = r.user_id
+    left join public.profiles p on p.id = r.user_id
     where r.tournament_id = p_id
     order by r.created_at;
 end; $$;

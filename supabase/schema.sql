@@ -367,3 +367,28 @@ begin
     order by r.created_at;
 end; $$;
 grant execute on function public.admin_registrations(text, uuid) to anon, authenticated;
+
+
+-- 19. Free Fire naam profile me + admin list me dikhana
+alter table public.profiles add column if not exists ff_name text;
+
+drop function if exists public.admin_registrations(text, uuid);
+
+create or replace function public.admin_registrations(p_key text, p_id uuid)
+returns table(email text, ff_name text, joined_at timestamptz)
+language plpgsql security definer as $$
+begin
+  if (select value from public.app_settings where key = 'admin_key') <> p_key then
+    raise exception 'Galat admin key';
+  end if;
+  return query
+    select u.email::text,
+           coalesce(p.ff_name, p.name, '')::text,
+           r.created_at
+    from public.registrations r
+    join auth.users u on u.id = r.user_id
+    left join public.profiles p on p.id = r.user_id
+    where r.tournament_id = p_id
+    order by r.created_at;
+end; $$;
+grant execute on function public.admin_registrations(text, uuid) to anon, authenticated;

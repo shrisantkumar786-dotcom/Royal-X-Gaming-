@@ -79,6 +79,8 @@
     <div class="field">
       <label for="p-name">Naam</label>
       <input id="p-name" type="text" placeholder="Poora naam" autocomplete="name">
+      <label for="p-ff" style="display:block;margin-top:12px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;font-weight:800;color:#cfc7ea">Free Fire naam</label>
+      <input id="p-ff" type="text" placeholder="Free Fire me jo naam hai">
     </div>
     <div class="field">
       <label for="p-phone">Mobile number</label>
@@ -151,6 +153,8 @@
     document.getElementById('p-phone').value = p.phone || '';
     document.getElementById('p-email').value = p.email || '';
     document.getElementById('p-upi').value = p.upi || '';
+    var ffEl = document.getElementById('p-ff');
+    if (ffEl) ffEl.value = p.ff || '';
     if (localStorage.getItem(KEY_PROFILE_BONUS)) {
       document.getElementById('status').innerHTML = '<span class="ok">Profile poora hai</span> - 50 coin mil chuke hain.';
     }
@@ -161,12 +165,13 @@
       name: document.getElementById('p-name').value.trim(),
       phone: document.getElementById('p-phone').value.trim(),
       email: document.getElementById('p-email').value.trim(),
-      upi: document.getElementById('p-upi').value.trim()
+      upi: document.getElementById('p-upi').value.trim(),
+      ff: (document.getElementById('p-ff') ? document.getElementById('p-ff').value.trim() : '')
     };
     localStorage.setItem(KEY_PROFILE, JSON.stringify(p));
 
     if (window.RXBackend && RXBackend.isConfigured() && RXBackend.token()) {
-      RXBackend.saveProfile({ name: p.name, phone: p.phone, upi_id: p.upi })
+      RXBackend.saveProfile({ name: p.name, phone: p.phone, upi_id: p.upi, ff_name: p.ff })
         .then(function () {
           document.getElementById('hint').textContent = 'Details server par bhi save ho gayi.';
         })

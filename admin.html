@@ -167,7 +167,9 @@
               return;
             }
             box2.innerHTML = rows.map(function (r, i) {
-              return '<div class="msg" style="color:#f4f1ff;font-weight:700">' + (i + 1) + '. ' + r.email + '</div>';
+              var nm = (r.ff_name || '').trim();
+              return '<div class="msg" style="color:#f4f1ff;font-weight:700">' + (i + 1) + '. ' +
+                (nm ? nm + ' - ' : '') + r.email + '</div>';
             }).join('');
           } catch (e) {
             box2.innerHTML = '<div class="msg err">' + e.message + '</div>';
