@@ -132,6 +132,30 @@
     return api('/rest/v1/coin_transactions?select=reason,coins,kind,created_at&order=created_at.desc&limit=40');
   }
 
+  async function adminPrize(key, email, coins, reason) {
+    return api('/rest/v1/rpc/admin_prize', {
+      method: 'POST',
+      body: JSON.stringify({ p_key: key, p_email: email, p_coins: coins, p_reason: reason })
+    });
+  }
+
+  async function adminSetRoom(key, id, room, pass) {
+    return api('/rest/v1/rpc/admin_set_room', {
+      method: 'POST',
+      body: JSON.stringify({ p_key: key, p_id: id, p_room: room, p_pass: pass })
+    });
+  }
+
+  async function adminAddTournament(key, t) {
+    return api('/rest/v1/rpc/admin_add_tournament', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_key: key, p_title: t.title, p_game: t.game, p_mode: t.mode,
+        p_entry: t.entry, p_prize: t.prize, p_slots: t.slots, p_hours: t.hours
+      })
+    });
+  }
+
   async function tournaments() {
     return api('/rest/v1/tournaments?select=*&order=starts_at.asc&limit=50');
   }
@@ -180,6 +204,9 @@
     history: history,
     claimDaily: claimDaily,
     tournaments: tournaments,
+    adminPrize: adminPrize,
+    adminSetRoom: adminSetRoom,
+    adminAddTournament: adminAddTournament,
     joinTournament: joinTournament,
     myRoom: myRoom,
     ownedItems: ownedItems,

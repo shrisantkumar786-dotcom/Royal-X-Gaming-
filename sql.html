@@ -25,7 +25,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Database code - 6 hisson me</h1>
+  <h1>Database code - 7 hisson me</h1>
   <p class="sub">Ek-ek hissa copy kariye aur Supabase me alag-alag Run kariye. Chhota code hai, isliye select karne me dikkat nahi aayegi.</p>
 
   <div class="part">
@@ -276,6 +276,60 @@ create or replace function public.my_room(p_id uuid) returns table(room_id text,
 grant execute on function public.my_room(uuid) to authenticated;
 insert into public.tournaments (title, game, mode, entry_coins, prize_coins, slots, starts_at, status) select &#x27;Free Fire Squad - Erangel&#x27;,&#x27;Free Fire India&#x27;,&#x27;Squad&#x27;,100,2000,48, now() + interval &#x27;1 day&#x27;,&#x27;open&#x27; where not exists (select 1 from public.tournaments where title = &#x27;Free Fire Squad - Erangel&#x27;);
 insert into public.tournaments (title, game, mode, entry_coins, prize_coins, slots, starts_at, status) select &#x27;Free Fire Solo - Bermuda&#x27;,&#x27;Free Fire India&#x27;,&#x27;Solo&#x27;,50,1000,50, now() + interval &#x27;2 day&#x27;,&#x27;open&#x27; where not exists (select 1 from public.tournaments where title = &#x27;Free Fire Solo - Bermuda&#x27;);</pre>
+  </div>
+
+  <div class="part">
+    <h2>Part 7 - Admin panel</h2>
+    <p>Prize dene, Room ID set karne aur naya tournament banane ke functions</p>
+    <button data-part="p7">Copy Part 7</button>
+    <pre id="p7">-- 17. Admin key aur admin functions
+create table if not exists public.app_settings (key text primary key, value text not null);
+insert into public.app_settings(key, value) values (&#x27;admin_key&#x27;, &#x27;royalx-admin-2026&#x27;)
+  on conflict (key) do nothing;
+
+create or replace function public.admin_prize(p_key text, p_email text, p_coins int, p_reason text)
+returns int language plpgsql security definer as $$
+declare v_uid uuid; v_bal int;
+begin
+  if (select value from public.app_settings where key = &#x27;admin_key&#x27;) &lt;&gt; p_key then
+    raise exception &#x27;Galat admin key&#x27;;
+  end if;
+  select id into v_uid from auth.users where lower(email) = lower(p_email) limit 1;
+  if v_uid is null then raise exception &#x27;Is email ka user nahi mila&#x27;; end if;
+  if p_coins &lt;= 0 or p_coins &gt; 100000 then raise exception &#x27;Coins galat hain&#x27;; end if;
+  insert into public.coin_transactions(user_id, kind, reason, coins)
+  values (v_uid, &#x27;earn&#x27;, coalesce(nullif(p_reason, &#x27;&#x27;), &#x27;Prize&#x27;), p_coins);
+  select coalesce(sum(case when kind = &#x27;earn&#x27; then coins else -coins end), 0)
+    into v_bal from public.coin_transactions where user_id = v_uid;
+  return v_bal;
+end; $$;
+grant execute on function public.admin_prize(text, text, int, text) to anon, authenticated;
+
+create or replace function public.admin_set_room(p_key text, p_id uuid, p_room text, p_pass text)
+returns void language plpgsql security definer as $$
+begin
+  if (select value from public.app_settings where key = &#x27;admin_key&#x27;) &lt;&gt; p_key then
+    raise exception &#x27;Galat admin key&#x27;;
+  end if;
+  update public.tournaments set room_id = p_room, room_pass = p_pass where id = p_id;
+end; $$;
+grant execute on function public.admin_set_room(text, uuid, text, text) to anon, authenticated;
+
+create or replace function public.admin_add_tournament(
+  p_key text, p_title text, p_game text, p_mode text,
+  p_entry int, p_prize int, p_slots int, p_hours int)
+returns uuid language plpgsql security definer as $$
+declare v_id uuid;
+begin
+  if (select value from public.app_settings where key = &#x27;admin_key&#x27;) &lt;&gt; p_key then
+    raise exception &#x27;Galat admin key&#x27;;
+  end if;
+  insert into public.tournaments(title, game, mode, entry_coins, prize_coins, slots, starts_at, status)
+  values (p_title, p_game, p_mode, p_entry, p_prize, p_slots, now() + (p_hours || &#x27; hours&#x27;)::interval, &#x27;open&#x27;)
+  returning id into v_id;
+  return v_id;
+end; $$;
+grant execute on function public.admin_add_tournament(text, text, text, text, int, int, int, int) to anon, authenticated;</pre>
   </div>
   <div class="steps">
     <b>Kram:</b>

@@ -299,3 +299,53 @@ where not exists (select 1 from public.tournaments);
 insert into public.tournaments (title, game, mode, entry_coins, prize_coins, slots, starts_at, status)
 select 'Free Fire Solo - Bermuda', 'Free Fire India', 'Solo', 50, 1000, 50, now() + interval '2 day', 'open'
 where (select count(*) from public.tournaments) = 1;
+
+
+-- 17. Admin key aur admin functions
+create table if not exists public.app_settings (key text primary key, value text not null);
+insert into public.app_settings(key, value) values ('admin_key', 'royalx-admin-2026')
+  on conflict (key) do nothing;
+
+create or replace function public.admin_prize(p_key text, p_email text, p_coins int, p_reason text)
+returns int language plpgsql security definer as $$
+declare v_uid uuid; v_bal int;
+begin
+  if (select value from public.app_settings where key = 'admin_key') <> p_key then
+    raise exception 'Galat admin key';
+  end if;
+  select id into v_uid from auth.users where lower(email) = lower(p_email) limit 1;
+  if v_uid is null then raise exception 'Is email ka user nahi mila'; end if;
+  if p_coins <= 0 or p_coins > 100000 then raise exception 'Coins galat hain'; end if;
+  insert into public.coin_transactions(user_id, kind, reason, coins)
+  values (v_uid, 'earn', coalesce(nullif(p_reason, ''), 'Prize'), p_coins);
+  select coalesce(sum(case when kind = 'earn' then coins else -coins end), 0)
+    into v_bal from public.coin_transactions where user_id = v_uid;
+  return v_bal;
+end; $$;
+grant execute on function public.admin_prize(text, text, int, text) to anon, authenticated;
+
+create or replace function public.admin_set_room(p_key text, p_id uuid, p_room text, p_pass text)
+returns void language plpgsql security definer as $$
+begin
+  if (select value from public.app_settings where key = 'admin_key') <> p_key then
+    raise exception 'Galat admin key';
+  end if;
+  update public.tournaments set room_id = p_room, room_pass = p_pass where id = p_id;
+end; $$;
+grant execute on function public.admin_set_room(text, uuid, text, text) to anon, authenticated;
+
+create or replace function public.admin_add_tournament(
+  p_key text, p_title text, p_game text, p_mode text,
+  p_entry int, p_prize int, p_slots int, p_hours int)
+returns uuid language plpgsql security definer as $$
+declare v_id uuid;
+begin
+  if (select value from public.app_settings where key = 'admin_key') <> p_key then
+    raise exception 'Galat admin key';
+  end if;
+  insert into public.tournaments(title, game, mode, entry_coins, prize_coins, slots, starts_at, status)
+  values (p_title, p_game, p_mode, p_entry, p_prize, p_slots, now() + (p_hours || ' hours')::interval, 'open')
+  returning id into v_id;
+  return v_id;
+end; $$;
+grant execute on function public.admin_add_tournament(text, text, text, text, int, int, int, int) to anon, authenticated;
