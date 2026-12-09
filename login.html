@@ -54,7 +54,6 @@
     <button class="btn ghost" id="anonBtn">Bina account ke khelna (guest)</button>
   </div>
 
-  <p class="note" id="sessionNote"></p>
 </div>
 
 <script src="js/rx-config.js"></script>
@@ -86,18 +85,6 @@
     msg.textContent = 'Login ho gaya. Wallet khol rahe hain...';
     setTimeout(function () { location.href = 'wallet.html'; }, 600);
     return;
-  }
-
-  if (window.RXBackend && RXBackend.token()) {
-    var sn = document.getElementById('sessionNote');
-    sn.innerHTML = 'Aap pehle se login hain. <a href="wallet.html" style="color:#ffc53d;font-weight:800">Wallet kholiye</a> ' +
-      'ya <a href="#" id="clearSession" style="color:#ffc53d">logout</a> kariye.';
-    var cs = document.getElementById('clearSession');
-    if (cs) cs.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      RXBackend.logout();
-      location.reload();
-    });
   }
 
   linkBtn.addEventListener('click', async function () {
