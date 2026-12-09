@@ -58,7 +58,17 @@
     <p class="note" id="msg"></p>
   </div>
 
-  <p class="note">Password bhool gaye? Naya account bana lijiye — ya guest login se khel lijiye.</p>
+  <p class="note">
+    <a href="#" id="forgotLink" style="color:#ffc53d;font-weight:800">Password bhool gaye?</a>
+    — ya guest login se khel lijiye.
+  </p>
+
+  <div class="card hide" id="resetCard" style="margin-top:12px">
+    <label for="resetEmail">Apna email daaliye</label>
+    <input id="resetEmail" type="email" placeholder="aapka@gmail.com" />
+    <button id="resetBtn">Reset link bhejiye</button>
+    <p class="note" id="resetMsg"></p>
+  </div>
 </div>
 
 <script src="js/rx-config.js"></script>
@@ -148,6 +158,39 @@
       ev.preventDefault();
       RXBackend.logout();
       location.reload();
+    });
+  }
+
+  var forgotLink = document.getElementById('forgotLink');
+  if (forgotLink) {
+    forgotLink.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var c = document.getElementById('resetCard');
+      c.classList.toggle('hide');
+      if (!c.classList.contains('hide')) {
+        document.getElementById('resetEmail').value = emailEl.value.trim();
+      }
+    });
+  }
+
+  var resetBtn = document.getElementById('resetBtn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', async function () {
+      var em = document.getElementById('resetEmail').value.trim();
+      var rm = document.getElementById('resetMsg');
+      if (!em) { rm.className = 'note err'; rm.textContent = 'Email daaliye.'; return; }
+      resetBtn.disabled = true;
+      rm.className = 'note'; rm.textContent = 'Bhej rahe hain...';
+      try {
+        await RXBackend.recover(em);
+        rm.className = 'note ok';
+        rm.textContent = 'Reset link bhej diya - Gmail kholiye (spam folder bhi dekhiye).';
+      } catch (e) {
+        rm.className = 'note err';
+        rm.textContent = 'Nahi bheja ja saka: ' + e.message;
+      } finally {
+        resetBtn.disabled = false;
+      }
     });
   }
 
