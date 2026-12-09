@@ -53,11 +53,15 @@
       }
     }
 
-    try {
-      var b = await RXBackend.balance();
-      html += row('Coin balance', String(b), 'ok');
-    } catch (e) {
-      html += row('Coin balance', 'error: ' + e.message, 'err');
+    if (!tok) {
+      html += row('Coin balance', 'login nahi hai - pehle login kariye', 'warn');
+    } else {
+      try {
+        var b = await RXBackend.balance();
+        html += row('Coin balance', String(b), 'ok');
+      } catch (e) {
+        html += row('Coin balance', 'error: ' + e.message, 'err');
+      }
     }
 
     try {

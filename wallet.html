@@ -296,6 +296,16 @@
     });
   }
 
+  if (!RXBackend.token()) {
+    var lvlEl0 = document.getElementById('lvl');
+    if (lvlEl0) lvlEl0.textContent = 'Login nahi hai';
+    var balEl0 = document.getElementById('bal');
+    if (balEl0) balEl0.textContent = '—';
+    var logEl0 = document.getElementById('log');
+    if (logEl0) logEl0.innerHTML = '<div class="empty">Coins dekhne ke liye <a href="login.html" style="color:#ffc53d;font-weight:800">login kariye</a>.</div>';
+    return;
+  }
+
   RXBackend.balance().then(function (b) {
     balEl.innerHTML = Number(b).toLocaleString('en-IN') + ' <span>coins</span>';
     lvlEl.textContent = level(b) + ' level - server se';
