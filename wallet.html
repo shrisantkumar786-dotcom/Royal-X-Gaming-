@@ -259,7 +259,24 @@
 <script src="js/rx-backend.js"></script>
 <script>
 (function () {
-  if (!window.RXBackend || !RXBackend.isConfigured() || !RXBackend.token()) return;
+  if (!window.RXBackend || !RXBackend.isConfigured()) return;
+
+  // backend set hai par login nahi - demo numbers na dikhein
+  if (!RXBackend.token()) {
+    var bal0 = document.getElementById('bal');
+    if (bal0) bal0.textContent = '—';
+    var lvl0 = document.getElementById('lvl');
+    if (lvl0) lvl0.textContent = 'Login nahi hai';
+    var today0 = document.getElementById('today');
+    if (today0) today0.textContent = '0';
+    var month0 = document.getElementById('month');
+    if (month0) month0.textContent = '0';
+    var log0 = document.getElementById('log');
+    if (log0) log0.innerHTML = '<div class="empty">Coins aur history dekhne ke liye <a href="login.html" style="color:#ffc53d;font-weight:800">login kariye</a>.</div>';
+    var btn0 = document.getElementById('claimDaily');
+    if (btn0) { btn0.textContent = 'Login kariye'; btn0.disabled = true; }
+    return;
+  }
 
   var balEl = document.getElementById('bal');
   var logEl = document.getElementById('log');
