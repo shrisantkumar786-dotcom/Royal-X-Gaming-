@@ -394,26 +394,44 @@
       }
 
       MODEL = localStorage.getItem('rx_model') || MODEL;
-      var res = await callModel(MODEL, 60000);
-      var data = await res.json();
 
-      // model band ho gaya ho to naya model dhoondh kar dobara try kariye
-      if (!res.ok) {
+      function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+      var res, data;
+      for (var attempt = 0; attempt < 4; attempt++) {
+        res = await callModel(MODEL, 60000);
+        data = await res.json().catch(function () { return {}; });
+
+        if (res.ok) break;
+
         var em = (data && data.error && data.error.message) || '';
+
+        // model band ho gaya - naya model chuniye
         if (/no longer available|not found|not supported|does not exist/i.test(em)) {
           var better = await pickModel(key, MODEL);
-          if (better && better !== MODEL) {
-            MODEL = better;
-            res = await callModel(MODEL);
-            data = await res.json();
-          }
+          if (better) { MODEL = better; continue; }
+          break;
         }
+
+        // server par bheed / rate limit - thoda ruk kar dobara
+        if (/high demand|overloaded|temporarily|rate limit|quota|unavailable|503|429/i.test(em) || res.status === 503 || res.status === 429) {
+          if (attempt === 2) {
+            var lighter = await pickModel(key, MODEL);
+            if (lighter) MODEL = lighter;
+          }
+          await wait(1500 * (attempt + 1));
+          continue;
+        }
+
+        break;
       }
       typing(false);
       if (!res.ok) {
         var m = (data && data.error && data.error.message) || ('Error ' + res.status);
         if (/api key not valid|api_key_invalid|permission/i.test(m)) {
           add('bot', 'Key galat hai ya expire ho gayi.\n\nSetup dabaiye aur aistudio.google.com/apikey se nayi key banakar poori paste kariye.', false);
+        } else if (/high demand|overloaded|temporarily|rate limit|quota|unavailable/i.test(m) || res.status === 503 || res.status === 429) {
+          add('bot', 'Google ke server par abhi bheed hai. 30-60 second baad dobara bhejiye - aapka sawaal wahin hai.');
         } else {
           add('bot', 'Nahi chala: ' + m);
         }
