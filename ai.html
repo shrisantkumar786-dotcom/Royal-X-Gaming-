@@ -309,7 +309,20 @@
 
   var lastBotText = '';
 
+  function clean(text) {
+    return String(text || '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/\*([^*]+)\*/g, '$1')
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/^#{1,6}\s*/gm, '')
+      .replace(/^\s*[-*]\s+/gm, '• ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   function add(who, text, withActions) {
+    if (who === 'bot') text = clean(text);
     if (who === 'bot' && text === lastBotText) return null;
     if (who === 'bot') lastBotText = text;
     var d = document.createElement('div');
