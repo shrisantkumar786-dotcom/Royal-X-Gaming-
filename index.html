@@ -66,6 +66,7 @@
 
   <div class="screen" id="raceScreen">
     <div class="hud">
+      <span class="box" id="hudBike">BIKE</span>
       <span class="box" id="hudSpeed">0 km/h</span>
       <span class="box" id="hudDist">0 m</span>
       <span class="box" id="hudCoin">0</span>
@@ -93,10 +94,11 @@
   function store() { localStorage.setItem('rr_save', JSON.stringify(save)); }
 
   var BIKES = [
-    { n: 'Sadak Bike', col: '#38bdf8', spd: 1.0, ctrl: 1.0, cost: 0 },
-    { n: 'Neeli Bijli', col: '#a78bfa', spd: 1.15, ctrl: 0.95, cost: 300 },
-    { n: 'Laal Toofan', col: '#ef4444', spd: 1.3, ctrl: 0.88, cost: 900 },
-    { n: 'Sona Sher', col: '#ffc53d', spd: 1.5, ctrl: 0.82, cost: 2200 }
+    { n: 'Hero Splendor', sub: '100cc - sadak ka raja', col: '#38bdf8', col2: '#0f6ea8', type: 'commuter', spd: 1.0, ctrl: 1.0, cost: 0 },
+    { n: 'Bajaj Pulsar 150', sub: '150cc - tez aur halki', col: '#a78bfa', col2: '#5b3fb0', type: 'sport', spd: 1.15, ctrl: 0.95, cost: 300 },
+    { n: 'Royal Enfield Bullet', sub: '350cc - dhadakti aawaz', col: '#22c55e', col2: '#0f6b34', type: 'cruiser', spd: 1.22, ctrl: 0.9, cost: 900 },
+    { n: 'KTM Duke 390', sub: '390cc - toofan', col: '#ff8a1c', col2: '#a8410a', type: 'naked', spd: 1.38, ctrl: 0.86, cost: 2200 },
+    { n: 'Yamaha R15', sub: '155cc - race machine', col: '#ef4444', col2: '#8f1111', type: 'sport', spd: 1.5, ctrl: 0.82, cost: 4000 }
   ];
 
   function money(n) {
@@ -114,11 +116,13 @@
     document.getElementById(id).classList.add('on');
   }
 
-  function bikeSVG(col) {
+  function bikeSVG(col, type) {
     return '<svg viewBox="0 0 100 70" width="66" height="48">' +
       '<ellipse cx="26" cy="52" rx="15" ry="15" fill="none" stroke="#cfd8e3" stroke-width="5"/>' +
       '<ellipse cx="74" cy="52" rx="15" ry="15" fill="none" stroke="#cfd8e3" stroke-width="5"/>' +
       '<path d="M26 52 L44 30 L64 30 L74 52" stroke="' + col + '" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      (type === 'cruiser' ? '<path d="M40 34 L60 34" stroke="#111" stroke-width="5"/>' : '') +
+      (type === 'sport' ? '<path d="M38 34 L62 34" stroke="' + col + '" stroke-width="9" stroke-linecap="round"/>' : '') +
       '<path d="M44 30 L52 20" stroke="#cfd8e3" stroke-width="5" stroke-linecap="round"/>' +
       '<circle cx="52" cy="16" r="7" fill="#f2c49b"/></svg>';
   }
@@ -131,8 +135,8 @@
       var sel = save.bike === i;
       var el = document.createElement('div');
       el.className = 'card' + (sel ? ' sel' : '');
-      el.innerHTML = '<div class="bike">' + bikeSVG(b.col) + '</div>' +
-        '<div><h4>' + b.n + '</h4><p>Speed ' + Math.round(b.spd * 100) + '% • Control ' + Math.round(b.ctrl * 100) + '%</p></div>' +
+      el.innerHTML = '<div class="bike">' + bikeSVG(b.col, b.type) + '</div>' +
+        '<div><h4>' + b.n + '</h4><p>' + b.sub + '</p><p>Speed ' + Math.round(b.spd * 100) + '% • Control ' + Math.round(b.ctrl * 100) + '%</p></div>' +
         '<button ' + (!owned && save.coins < b.cost ? 'disabled' : '') + '>' +
         (sel ? 'CHAL RAHI' : owned ? 'CHUNIYE' : (save.coins < b.cost ? b.cost + ' sikka' : 'KHARIDIYE')) + '</button>';
       el.querySelector('button').addEventListener('click', function () {
@@ -186,6 +190,7 @@
     obstacles = []; pickups = []; spawnT = 0; pickupT = 0;
     running = true;
     document.getElementById('overBox').classList.remove('on');
+    document.getElementById('hudBike').textContent = bike.n;
     show('raceScreen');
     t0 = performance.now();
   }
@@ -296,7 +301,7 @@
     }
   }
 
-  function drawBike(x, y, scale, col, tilt) {
+  function drawBike(x, y, scale, b, tilt) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
@@ -312,19 +317,48 @@
     ctx.fillStyle = '#3a3a46';
     ctx.beginPath(); ctx.ellipse(0, 26, 8, 15, 0, 0, Math.PI*2); ctx.fill();
 
-    // body
+    // body - har bike ka apna shape
+    var col = b.col, col2 = b.col2 || b.col, t = b.type || 'sport';
     ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(-26, 6); ctx.quadraticCurveTo(0, -22, 26, 6);
-    ctx.lineTo(20, 24); ctx.quadraticCurveTo(0, 34, -20, 24);
-    ctx.closePath(); ctx.fill();
+    if (t === 'cruiser') {
+      // lambi, neechi - Bullet jaisi
+      ctx.beginPath();
+      ctx.moveTo(-30, 10); ctx.quadraticCurveTo(0, -12, 30, 10);
+      ctx.lineTo(26, 26); ctx.quadraticCurveTo(0, 32, -26, 26);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = col2;
+      ctx.beginPath(); ctx.ellipse(0, 14, 16, 8, 0, 0, Math.PI*2); ctx.fill();
+    } else if (t === 'naked') {
+      // Duke jaisi - sharp tank, aggressive
+      ctx.beginPath();
+      ctx.moveTo(-24, 4); ctx.lineTo(-14, -14); ctx.lineTo(14, -14); ctx.lineTo(24, 4);
+      ctx.lineTo(18, 24); ctx.quadraticCurveTo(0, 32, -18, 24);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = col2;
+      ctx.beginPath(); ctx.moveTo(-14, -14); ctx.lineTo(14, -14); ctx.lineTo(8, -2); ctx.lineTo(-8, -2); ctx.closePath(); ctx.fill();
+    } else if (t === 'commuter') {
+      // simple, seedhi bike
+      ctx.beginPath();
+      ctx.moveTo(-22, 8); ctx.quadraticCurveTo(0, -10, 22, 8);
+      ctx.lineTo(18, 26); ctx.quadraticCurveTo(0, 32, -18, 26);
+      ctx.closePath(); ctx.fill();
+    } else {
+      // sport - R15 jaisi fairing
+      ctx.beginPath();
+      ctx.moveTo(-26, 2); ctx.quadraticCurveTo(0, -24, 26, 2);
+      ctx.lineTo(16, 26); ctx.quadraticCurveTo(0, 34, -16, 26);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = col2;
+      ctx.beginPath(); ctx.moveTo(-26, 2); ctx.quadraticCurveTo(0, -24, 26, 2);
+      ctx.lineTo(18, 10); ctx.quadraticCurveTo(0, -10, -18, 10); ctx.closePath(); ctx.fill();
+    }
 
     // seat / rider
     ctx.fillStyle = '#1b1b26';
     ctx.beginPath(); ctx.ellipse(0, -4, 20, 12, 0, 0, Math.PI*2); ctx.fill();
 
     // rider dhad
-    ctx.fillStyle = col;
+    ctx.fillStyle = col2;
     ctx.beginPath(); ctx.ellipse(0, -22, 17, 20, 0, 0, Math.PI*2); ctx.fill();
 
     // helmet
@@ -447,7 +481,7 @@
 
     drawScene();
     drawObjects();
-    if (running) drawBike(laneX, H * 0.86, 1.5, bike.col, (laneCenter(lane,0.86) - laneX) * 0.004);
+    if (running) drawBike(laneX, H * 0.86, 1.5, bike, (laneCenter(lane,0.86) - laneX) * 0.004);
 
     requestAnimationFrame(loop);
   }
