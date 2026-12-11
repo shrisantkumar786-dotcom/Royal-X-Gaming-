@@ -2,8 +2,372 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title></title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>Royal Fight</title>
+<meta name="theme-color" content="#0a0a12" />
+<style>
+  :root{--gold:#ffc53d;--red:#ef4444;--blue:#38bdf8}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{height:100%;margin:0;background:#08080f;color:#fff;font-family:"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  #app{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
+  canvas{display:block;width:100%;height:auto;background:#0d0d1a}
+  .hud{position:absolute;top:8px;left:0;right:0;padding:0 10px;display:flex;justify-content:space-between;font-size:11px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 6px #000}
+  .hud .side{width:46%}
+  .hud .name{display:flex;justify-content:space-between;margin-bottom:4px}
+  .bar{height:12px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden;border:1px solid rgba(255,255,255,.18)}
+  .bar i{display:block;height:100%;width:100%;transition:width .18s ease}
+  .p1 i{background:linear-gradient(90deg,#22d3ee,#38bdf8)}
+  .p2 i{background:linear-gradient(90deg,#f87171,#ef4444);margin-left:auto}
+  .p2 .bar{transform:scaleX(-1)}
+  .round{position:absolute;top:44%;left:0;right:0;text-align:center;font-size:30px;font-weight:900;color:var(--gold);text-shadow:0 4px 18px #000;opacity:0;transition:opacity .25s;pointer-events:none}
+  .round.show{opacity:1}
+  .controls{position:absolute;bottom:0;left:0;right:0;padding:10px 12px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+  .dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:8px}
+  .dpad button,.acts button{border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-size:20px;font-weight:900;backdrop-filter:blur(6px)}
+  .dpad button:active,.acts button:active{background:rgba(255,197,61,.35)}
+  .acts{display:flex;gap:8px}
+  .acts button{width:64px;height:64px;font-size:13px;line-height:1.1}
+  .acts .atk{background:linear-gradient(135deg,#ffc53d,#ff9f1c);color:#241a08;border:0}
+  .acts .blk{background:rgba(56,189,248,.25);border-color:rgba(56,189,248,.5)}
+  .start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,6,14,.92);text-align:center;padding:24px}
+  .start h1{margin:0;font-size:26px;letter-spacing:1px}
+  .start h1 span{color:var(--gold)}
+  .start p{margin:0;color:#a9a4c9;font-size:13.5px;max-width:300px}
+  .start button{margin-top:8px;padding:15px 34px;border-radius:16px;border:0;font-size:17px;font-weight:900;background:linear-gradient(135deg,#ffc53d,#ff9f1c);color:#241a08}
+  .hide{display:none !important}
+</style>
 </head>
-<body style="background:#0b0b0f"></body>
+<body>
+<div id="app">
+  <canvas id="cv" width="720" height="420"></canvas>
+
+  <div class="hud">
+    <div class="side p1">
+      <div class="name"><span>YOU</span><span id="hp1t">100</span></div>
+      <div class="bar"><i id="hp1" class="p1"></i></div>
+    </div>
+    <div class="side p2">
+      <div class="name"><span id="hp2t">100</span><span>ENEMY</span></div>
+      <div class="bar"><i id="hp2" class="p2"></i></div>
+    </div>
+  </div>
+
+  <div class="round" id="roundMsg"></div>
+
+  <div class="controls">
+    <div class="dpad">
+      <button data-k="left">◀</button>
+      <button data-k="jump">▲</button>
+      <button data-k="right">▶</button>
+      <button></button>
+      <button data-k="down">▼</button>
+      <button></button>
+    </div>
+    <div class="acts">
+      <button class="blk" data-k="block">BLOCK</button>
+      <button class="atk" data-k="punch">PUNCH</button>
+      <button class="atk" data-k="kick">KICK</button>
+    </div>
+  </div>
+
+  <div class="start" id="startScreen">
+    <h1>ROYAL <span>FIGHT</span></h1>
+    <p>Punch aur Kick se dushman ko haraaiye. 3 round - jo 2 jeeta woh winner.</p>
+    <button id="startBtn">LADAI SHURU</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var GROUND = H - 74;
+
+  var keys = { left:false, right:false, jump:false, down:false, block:false, punch:false, kick:false };
+
+  // touch / click buttons
+  document.querySelectorAll('[data-k]').forEach(function (b) {
+    var k = b.getAttribute('data-k');
+    function on(e){ e.preventDefault(); keys[k] = true; }
+    function off(e){ e.preventDefault(); keys[k] = false; }
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointercancel', off);
+    b.addEventListener('pointerleave', off);
+  });
+
+  function Fighter(x, facing, color) {
+    return {
+      x: x, y: GROUND, vx: 0, vy: 0,
+      hp: 100, facing: facing, color: color,
+      state: 'idle', t: 0, hitDone: false,
+      blocking: false, hurt: 0
+    };
+  }
+
+  var p1, p2, running = false, round = 1, wins1 = 0, wins2 = 0, aiTimer = 0;
+
+  function resetRound() {
+    p1 = Fighter(200, 1, '#38bdf8');
+    p2 = Fighter(W - 200, -1, '#ef4444');
+    updateHud();
+  }
+
+  function updateHud() {
+    var a = Math.max(0, p1.hp), b = Math.max(0, p2.hp);
+    document.getElementById('hp1').style.width = a + '%';
+    document.getElementById('hp2').style.width = b + '%';
+    document.getElementById('hp1t').textContent = Math.round(a);
+    document.getElementById('hp2t').textContent = Math.round(b);
+  }
+
+  // ---- simple sfx ----
+  var ac = null;
+  function beep(freq, dur, type, vol) {
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.05, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (dur || 0.12));
+      o.connect(g); g.connect(ac.destination);
+      o.start(); o.stop(ac.currentTime + (dur || 0.12));
+    } catch (e) {}
+  }
+
+  function startAttack(f, type) {
+    if (f.state === 'punch' || f.state === 'kick' || f.state === 'hurt' || f.state === 'ko') return;
+    f.state = type;
+    f.t = 0;
+    f.hitDone = false;
+    beep(type === 'punch' ? 320 : 220, 0.07, 'square', 0.04);
+  }
+
+  function doHit(attacker, defender, dmg) {
+    if (defender.blocking && defender.facing !== attacker.facing) {
+      defender.hp -= dmg * 0.25;
+      beep(180, 0.08, 'triangle', 0.05);
+    } else {
+      defender.hp -= dmg;
+      defender.hurt = 14;
+      defender.state = 'hurt';
+      defender.t = 0;
+      defender.x += attacker.facing * 16;
+      beep(140, 0.12, 'sawtooth', 0.06);
+    }
+    if (defender.hp <= 0) {
+      defender.hp = 0;
+      defender.state = 'ko';
+      defender.t = 0;
+      endRound();
+    }
+    updateHud();
+  }
+
+  function endRound() {
+    running = false;
+    var p1win = p2.hp <= 0 && p1.hp > 0;
+    if (p1win) wins1++; else wins2++;
+
+    var msg = document.getElementById('roundMsg');
+    var matchOver = wins1 >= 2 || wins2 >= 2;
+    msg.textContent = matchOver
+      ? (wins1 >= 2 ? 'AAP JEET GAYE!' : 'DUSHMAN JEET GAYA')
+      : (p1win ? 'Round jeeta!' : 'Round haare');
+    msg.classList.add('show');
+
+    setTimeout(function () {
+      if (matchOver) {
+        msg.textContent = wins1 >= 2 ? 'YOU WIN - 2 round' : 'YOU LOSE';
+        setTimeout(function () {
+          msg.classList.remove('show');
+          document.getElementById('startScreen').classList.remove('hide');
+          document.querySelector('#startScreen h1').innerHTML = wins1 >= 2 ? 'ROYAL <span>FIGHT</span> - JEET' : 'ROYAL <span>FIGHT</span>';
+          wins1 = 0; wins2 = 0; round = 1;
+          resetRound();
+        }, 1600);
+      } else {
+        round++;
+        msg.classList.remove('show');
+        resetRound();
+        running = true;
+      }
+    }, 1500);
+  }
+
+  // ---- drawing ----
+  function drawArena() {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#1a1330');
+    g.addColorStop(0.55, '#241a44');
+    g.addColorStop(1, '#120f24');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // moon glow
+    ctx.fillStyle = 'rgba(255,197,61,.10)';
+    ctx.beginPath(); ctx.arc(W/2, 70, 90, 0, Math.PI*2); ctx.fill();
+
+    // pillars
+    ctx.fillStyle = 'rgba(255,255,255,.05)';
+    [90, W-90].forEach(function (x) { ctx.fillRect(x-26, 60, 52, GROUND-60); });
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    [90, W-90].forEach(function (x) { ctx.fillRect(x-34, 46, 68, 16); });
+
+    // ground
+    ctx.fillStyle = '#151228';
+    ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.strokeStyle = 'rgba(255,197,61,.18)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(W, GROUND); ctx.stroke();
+  }
+
+  function drawFighter(f) {
+    var cx = f.x, base = f.y;
+    var dir = f.facing;
+
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.ellipse(cx, GROUND + 6, 34, 9, 0, 0, Math.PI*2); ctx.fill();
+
+    var lean = 0, armOut = 0, legOut = 0;
+    if (f.state === 'punch') { armOut = 34; lean = 6; }
+    if (f.state === 'kick') { legOut = 30; lean = -4; }
+    if (f.state === 'hurt') { lean = -10 * dir; }
+    if (f.state === 'block') { armOut = 10; }
+
+    ctx.save();
+    ctx.translate(cx, base);
+    ctx.scale(dir, 1);
+
+    var bodyH = 62, headR = 13;
+
+    // legs
+    ctx.strokeStyle = f.color; ctx.lineWidth = 11; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, -bodyH*0.45); ctx.lineTo(-14 - (legOut>0?0:0), 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -bodyH*0.45); ctx.lineTo(16 + legOut, legOut>0 ? -18 : 0); ctx.stroke();
+
+    // torso
+    ctx.strokeStyle = f.color; ctx.lineWidth = 15;
+    ctx.beginPath(); ctx.moveTo(lean*0.3, -bodyH*0.42); ctx.lineTo(lean, -bodyH*0.95); ctx.stroke();
+
+    // head
+    ctx.fillStyle = f.color;
+    ctx.beginPath(); ctx.arc(lean, -bodyH - headR + 6, headR, 0, Math.PI*2); ctx.fill();
+    // eye
+    ctx.fillStyle = '#0b0b14';
+    ctx.beginPath(); ctx.arc(lean + 5, -bodyH - headR + 5, 2.4, 0, Math.PI*2); ctx.fill();
+
+    // arms
+    ctx.strokeStyle = f.color; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(lean, -bodyH*0.85); ctx.lineTo(lean + 12 + armOut, -bodyH*0.6); ctx.stroke();
+
+    if (f.state === 'block') {
+      ctx.strokeStyle = 'rgba(56,189,248,.85)';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(lean + 16, -bodyH*0.7, 22, -1.1, 1.1); ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function step() {
+    if (running) {
+      // player input
+      var speed = 4.2;
+      p1.blocking = keys.block && p1.state !== 'punch' && p1.state !== 'kick';
+      if (p1.state !== 'hurt' && p1.state !== 'ko') {
+        if (p1.blocking) { p1.state = 'block'; }
+        else {
+          if (p1.state === 'block') p1.state = 'idle';
+          if (keys.left) { p1.x -= speed; if (p1.state === 'idle') p1.state = 'walk'; }
+          else if (keys.right) { p1.x += speed; if (p1.state === 'idle') p1.state = 'walk'; }
+          else if (p1.state === 'walk') p1.state = 'idle';
+
+          if (keys.jump && p1.y >= GROUND) { p1.vy = -11; }
+          if (keys.punch) startAttack(p1, 'punch');
+          if (keys.kick) startAttack(p1, 'kick');
+        }
+      }
+
+      // dono ka muh dushman ki taraf
+      p1.facing = (p2.x < p1.x) ? -1 : 1;
+
+      // AI
+      aiTimer++;
+      var dist = Math.abs(p1.x - p2.x);
+      p2.facing = p1.x < p2.x ? -1 : 1;
+      p2.blocking = false;
+      if (p2.state !== 'hurt' && p2.state !== 'ko' && p2.state !== 'punch' && p2.state !== 'kick') {
+        if (dist > 110) {
+          p2.x += (p1.x < p2.x ? -2.4 : 2.4);
+          p2.state = 'walk';
+        } else {
+          p2.state = 'idle';
+          if (aiTimer % 62 === 0) {
+            if (Math.random() < 0.25) { p2.blocking = true; p2.state = 'block'; }
+            else startAttack(p2, Math.random() < 0.6 ? 'punch' : 'kick');
+          }
+        }
+      }
+
+      // ek doosre se chipke na rahein
+      var gap = p2.x - p1.x;
+      if (Math.abs(gap) < 58) {
+        var push = (58 - Math.abs(gap)) / 2;
+        if (gap >= 0) { p1.x -= push; p2.x += push; }
+        else { p1.x += push; p2.x -= push; }
+      }
+
+      // physics
+      [p1, p2].forEach(function (f) {
+        f.y += f.vy;
+        if (f.y < GROUND) f.vy += 0.7; else { f.y = GROUND; f.vy = 0; }
+        f.x = Math.max(60, Math.min(W - 60, f.x));
+        f.t++;
+      });
+
+      // hit checks
+      [ [p1, p2], [p2, p1] ].forEach(function (pair) {
+        var a = pair[0], d = pair[1];
+        if ((a.state === 'punch' || a.state === 'kick') && !a.hitDone) {
+          var reach = a.state === 'kick' ? 106 : 86;
+          var dx = (d.x - a.x) * a.facing;
+          var near = dx > -18 && dx < reach && Math.abs(d.y - a.y) < 60;
+          if (near && a.t > 6) {
+            a.hitDone = true;
+            doHit(a, d, a.state === 'kick' ? 12 : 8);
+          }
+        }
+        if (a.state === 'punch' && a.t > 16) { a.state = 'idle'; a.t = 0; }
+        if (a.state === 'kick' && a.t > 22) { a.state = 'idle'; a.t = 0; }
+        if (a.state === 'hurt' && a.t > 14) { a.state = 'idle'; a.t = 0; }
+      });
+    }
+
+    drawArena();
+    drawFighter(p2);
+    drawFighter(p1);
+    requestAnimationFrame(step);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', function () {
+    document.getElementById('startScreen').classList.add('hide');
+    wins1 = 0; wins2 = 0; round = 1;
+    resetRound();
+    running = true;
+    var msg = document.getElementById('roundMsg');
+    msg.textContent = 'ROUND 1 - FIGHT!';
+    msg.classList.add('show');
+    setTimeout(function () { msg.classList.remove('show'); }, 1200);
+  });
+
+  window.__dbg = { p1: function(){return p1;}, p2: function(){return p2;}, keys: keys };
+
+  resetRound();
+  step();
+})();
+</script>
+</body>
 </html>
