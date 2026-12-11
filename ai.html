@@ -71,6 +71,22 @@
     <button id="checkKey" style="margin-top:8px;background:rgba(255,255,255,.07);color:#f4f1ff;border:1px solid rgba(255,255,255,.12)">Key check kariye</button>
   </div>
 
+  <div class="setup" id="accBox">
+    <h3>Account</h3>
+    <div id="accLoggedOut">
+      <p>Email se account banaiye - taaki aapki baat-cheet save rahe.</p>
+      <input id="accEmail" type="email" placeholder="aapka@gmail.com" autocomplete="email" />
+      <input id="accPass" type="password" placeholder="password (kam se kam 6 akshar)" autocomplete="current-password" />
+      <button id="signupBtn">Account banaiye</button>
+      <button id="loginBtn" style="margin-top:8px;background:rgba(255,255,255,.07);color:#f4f1ff;border:1px solid rgba(255,255,255,.12)">Login kariye</button>
+    </div>
+    <div id="accLoggedIn" class="hide">
+      <p id="accWho">Login ho gaya</p>
+      <button id="logoutBtn" style="background:rgba(239,68,68,.14);color:#ff9b9b;border:1px solid rgba(239,68,68,.4)">Logout kariye</button>
+    </div>
+    <p class="note" id="accMsg"></p>
+  </div>
+
   <div class="chips" id="chips">
     <span class="chip">Free Fire tournament kaise join karun?</span>
     <span class="chip">Coins kaise kamau?</span>
@@ -98,6 +114,8 @@
   </div>
 </footer>
 
+<script src="js/rx-config.js"></script>
+<script src="js/auth.js"></script>
 <script>
 (function () {
   var KKEY = 'rx_gemini_key';
@@ -575,6 +593,95 @@
     mic.addEventListener('click', function () {
       add('bot', 'Is browser me aawaz support nahi hai. Chrome me kholiye.', false);
     });
+  }
+
+  // ---- account (email se sign up / login) ----
+  var accEmail = document.getElementById('accEmail');
+  var accPass = document.getElementById('accPass');
+  var accMsg = document.getElementById('accMsg');
+  var accOut = document.getElementById('accLoggedOut');
+  var accIn = document.getElementById('accLoggedIn');
+  var accWho = document.getElementById('accWho');
+
+  function showAccount(u) {
+    if (u && (u.email || u.id)) {
+      accOut.classList.add('hide');
+      accIn.classList.remove('hide');
+      accWho.textContent = 'Login: ' + (u.email || 'account');
+    } else {
+      accOut.classList.remove('hide');
+      accIn.classList.add('hide');
+    }
+  }
+
+  function accSay(text, ok) {
+    accMsg.className = 'note ' + (ok ? 'ok' : 'err');
+    accMsg.textContent = text;
+  }
+
+  if (window.RXAuth && RXAuth.configured()) {
+    if (RXAuth.token()) {
+      showAccount(RXAuth.user() || { id: 'x' });
+      RXAuth.me().then(function (u) { if (u) showAccount(u); });
+    } else {
+      showAccount(null);
+    }
+
+    var signupBtn = document.getElementById('signupBtn');
+    var loginBtn = document.getElementById('loginBtn');
+    var logoutBtn = document.getElementById('logoutBtn');
+
+    function creds() {
+      var e = (accEmail.value || '').trim();
+      var p = accPass.value || '';
+      if (!e || e.indexOf('@') === -1) { accSay('Sahi email daaliye.', false); return null; }
+      if (p.length < 6) { accSay('Password kam se kam 6 akshar ka hona chahiye.', false); return null; }
+      return { e: e, p: p };
+    }
+
+    if (signupBtn) signupBtn.addEventListener('click', async function () {
+      var c = creds(); if (!c) return;
+      accSay('Account ban raha hai...', true);
+      try {
+        await RXAuth.signUp(c.e, c.p);
+        try {
+          await RXAuth.signIn(c.e, c.p);
+          accSay('Account ban gaya - aap login hain.', true);
+          showAccount({ email: c.e });
+        } catch (e2) {
+          accSay('Account ban gaya. Ab "Login kariye" dabaiye.', true);
+        }
+      } catch (e) {
+        var t = (e.message || '').toLowerCase();
+        if (t.indexOf('already') !== -1) accSay('Yeh email pehle se registered hai - Login kariye.', false);
+        else if (t.indexOf('rate limit') !== -1) accSay('Thodi der ruk kar try kariye (email limit).', false);
+        else accSay('Nahi hua: ' + e.message, false);
+      }
+    });
+
+    if (loginBtn) loginBtn.addEventListener('click', async function () {
+      var c = creds(); if (!c) return;
+      accSay('Login ho raha hai...', true);
+      try {
+        await RXAuth.signIn(c.e, c.p);
+        accSay('Login ho gaya.', true);
+        showAccount({ email: c.e });
+        accPass.value = '';
+      } catch (e) {
+        var t = (e.message || '').toLowerCase();
+        if (t.indexOf('invalid') !== -1) accSay('Email ya password galat hai.', false);
+        else if (t.indexOf('confirm') !== -1) accSay('Email confirm karna baaki hai - Gmail me link kholiye.', false);
+        else accSay('Nahi hua: ' + e.message, false);
+      }
+    });
+
+    if (logoutBtn) logoutBtn.addEventListener('click', function () {
+      RXAuth.logout();
+      accSay('Logout ho gaya.', true);
+      showAccount(null);
+    });
+  } else if (accMsg) {
+    accSay('Account system set nahi hai.', false);
   }
 
   add('bot', 'Namaste! Main Chirag AI hoon. Free Fire tournaments, coins, room ID - kuch bhi poochhiye.');
