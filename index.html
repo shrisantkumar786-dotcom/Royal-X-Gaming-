@@ -2,8 +2,220 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title></title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>Arrow Maze</title>
+<meta name="theme-color" content="#e8e6f5" />
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{height:100%;margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#dcd8ee}
+  #app{height:100%;display:flex;flex-direction:column;background:#dcd8ee}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#cfcae8}
+  .gear{width:44px;height:44px;border-radius:50%;background:#e9e6f7;border:1px solid #b9b2d6;display:grid;place-items:center;font-size:20px;color:#5b5480}
+  .levelbox{background:#b8b0dd;border-radius:12px;padding:6px 18px;text-align:center;font-weight:900;color:#2f2a4d;font-size:16px;min-width:130px}
+  .hearts{font-size:16px;letter-spacing:2px;margin-top:2px}
+  .boardwrap{flex:1;display:grid;place-items:center;padding:10px}
+  .board{display:grid;gap:2px;background:#fff;padding:8px;border-radius:6px;box-shadow:0 6px 20px rgba(60,50,110,.15)}
+  .cell{width:36px;height:36px;display:grid;place-items:center;font-size:22px;line-height:1;color:#14121f;border-radius:4px;transition:background .12s,color .12s;cursor:pointer}
+  .cell.start{background:#ffe9a8}
+  .cell.goal{background:#b9f0c8}
+  .cell.path{background:#7fd3ff;color:#0b3a56}
+  .cell.wrong{background:#ffb3b3}
+  .bottom{display:flex;align-items:center;gap:12px;padding:12px 14px 18px;background:#cfcae8}
+  .moves{flex:1;text-align:center;font-weight:900;color:#3a3458;font-size:13px}
+  .btn{padding:12px 18px;border-radius:14px;border:0;font-weight:900;font-size:13px;background:#8f86c9;color:#fff}
+  .win{position:fixed;inset:0;display:none;place-items:center;background:rgba(30,25,55,.75);z-index:9}
+  .win.on{display:grid}
+  .win .box{background:#fff;border-radius:20px;padding:26px 30px;text-align:center;max-width:300px}
+  .win h2{margin:0 0 6px;color:#2f2a4d;font-size:24px}
+  .win p{margin:0 0 16px;color:#6b648d;font-size:14px}
+  .win button{padding:14px 28px;border-radius:14px;border:0;font-weight:900;font-size:15px;background:#8f86c9;color:#fff}
+</style>
 </head>
-<body style="background:#0b0b0f"></body>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="gear" id="restart">⟳</div>
+    <div class="levelbox">
+      <div>Level <span id="lvl">1</span></div>
+      <div class="hearts" id="hearts">❤❤❤</div>
+    </div>
+    <div class="gear" id="hint">💡</div>
+  </div>
+
+  <div class="boardwrap"><div class="board" id="board"></div></div>
+
+  <div class="bottom">
+    <div class="moves" id="moves">Chaal: 0</div>
+    <button class="btn" id="again">NAYA</button>
+  </div>
+</div>
+
+<div class="win" id="winBox">
+  <div class="box">
+    <h2 id="winTitle">Level poora!</h2>
+    <p id="winText"></p>
+    <button id="nextBtn">AGLA LEVEL</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var COLS = 7, ROWS = 9;
+  var DIRS = [[0,-1],[1,0],[0,1],[-1,0]]; // up, right, down, left
+  var ARROW = ['▲','▶','▼','◀'];
+
+  var grid = [], path = [], level = 1, moves = 0, hearts = 3, solved = false;
+
+  var boardEl = document.getElementById('board');
+  var lvlEl = document.getElementById('lvl');
+  var heartsEl = document.getElementById('hearts');
+  var movesEl = document.getElementById('moves');
+  var winBox = document.getElementById('winBox');
+
+  function idx(c, r) { return r * COLS + c; }
+
+  function computePath() {
+    var c = 0, r = 0, seen = {}, steps = 0, list = [], reached = false;
+    while (steps < COLS * ROWS * 3) {
+      var key = c + ',' + r;
+      if (seen[key]) break;
+      seen[key] = 1;
+      list.push([c, r]);
+      var d = DIRS[grid[idx(c, r)]];
+      c += d[0]; r += d[1];
+      if (c < 0 || r < 0 || c >= COLS || r >= ROWS) break;
+      steps++;
+      if (c === COLS - 1 && r === ROWS - 1) { list.push([c, r]); reached = true; break; }
+    }
+    return { list: list, reached: reached };
+  }
+
+  function newLevel() {
+    solved = false; moves = 0; path = [];
+    winBox.classList.remove('on');
+    lvlEl.textContent = level;
+    movesEl.textContent = 'Chaal: 0';
+    renderHearts();
+
+    // jab tak puzzle khud se hal na ho jaye, dobara banao
+    var tries = 0;
+    do {
+      grid = [];
+      for (var i = 0; i < COLS * ROWS; i++) grid.push(Math.floor(Math.random() * 4));
+
+      // ek seedha raasta banao
+      var c = 0, r = 0;
+      while (c < COLS - 1 || r < ROWS - 1) {
+        var goRight = (r === ROWS - 1) || (c < COLS - 1 && Math.random() < 0.5);
+        if (goRight) { grid[idx(c, r)] = 1; c++; }
+        else { grid[idx(c, r)] = 2; r++; }
+      }
+
+      // raaste ko tod do
+      var flips = Math.min(30, 8 + level * 2);
+      for (var k = 0; k < flips; k++) {
+        var cc = Math.floor(Math.random() * COLS), rr = Math.floor(Math.random() * ROWS);
+        if (cc === 0 && rr === 0) continue;
+        grid[idx(cc, rr)] = Math.floor(Math.random() * 4);
+      }
+      tries++;
+    } while (computePath().reached && tries < 40);
+
+    draw();
+    trace();
+  }
+
+  function draw() {
+    boardEl.innerHTML = '';
+    boardEl.style.gridTemplateColumns = 'repeat(' + COLS + ', 36px)';
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var d = document.createElement('div');
+        d.className = 'cell';
+        if (c === 0 && r === 0) d.className += ' start';
+        if (c === COLS - 1 && r === ROWS - 1) d.className += ' goal';
+        d.textContent = ARROW[grid[idx(c, r)]];
+        d.dataset.c = c; d.dataset.r = r;
+        d.addEventListener('click', onTap);
+        boardEl.appendChild(d);
+      }
+    }
+  }
+
+  function onTap(e) {
+    if (solved) return;
+    var c = +e.currentTarget.dataset.c, r = +e.currentTarget.dataset.r;
+    grid[idx(c, r)] = (grid[idx(c, r)] + 1) % 4;
+    moves++;
+    movesEl.textContent = 'Chaal: ' + moves;
+    draw();
+    trace();
+  }
+
+  // start se arrow follow karke chalo
+  function trace() {
+    var cells = document.querySelectorAll('.cell');
+    cells.forEach(function (el) { el.classList.remove('path', 'wrong'); });
+
+    var res = computePath();
+    path = res.list;
+
+    path.forEach(function (p) {
+      var el = cells[p[1] * COLS + p[0]];
+      if (el) el.classList.add('path');
+    });
+
+    if (res.reached) win();
+  }
+
+  function win() {
+    solved = true;
+    document.getElementById('winTitle').textContent = 'Level ' + level + ' poora!';
+    document.getElementById('winText').textContent = moves + ' chaal me hal kar diya. Shabaash!';
+    winBox.classList.add('on');
+  }
+
+  function renderHearts() {
+    heartsEl.textContent = '❤'.repeat(Math.max(0, hearts)) + '♡'.repeat(Math.max(0, 3 - hearts));
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', function () {
+    level++;
+    newLevel();
+  });
+
+  document.getElementById('again').addEventListener('click', function () {
+    newLevel();
+  });
+
+  document.getElementById('restart').addEventListener('click', function () {
+    hearts = 3;
+    level = 1;
+    newLevel();
+  });
+
+  document.getElementById('hint').addEventListener('click', function () {
+    if (solved || hearts <= 0) return;
+    hearts--;
+    renderHearts();
+    // jo cell galat disha me hai use laal karo
+    var cells = document.querySelectorAll('.cell');
+    for (var i = 0; i < grid.length; i++) {
+      var c = i % COLS, r = Math.floor(i / COLS);
+      if (c === COLS - 1 && r === ROWS - 1) continue;
+      var d = DIRS[grid[i]];
+      var nc = c + d[0], nr = r + d[1];
+      var onPath = path.some(function (p) { return p[0] === c && p[1] === r; });
+      if (!onPath && (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS)) {
+        cells[i].classList.add('wrong');
+        setTimeout(function () { cells[i].classList.remove('wrong'); }, 1600);
+        break;
+      }
+    }
+  });
+
+  newLevel();
+})();
+</script>
+</body>
 </html>
