@@ -3,7 +3,232 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title></title>
+<title>Bachchon ka Khel</title>
+<meta name="theme-color" content="#0b0b0f" />
+<style>
+  :root{--bg:#0b0b1a;--card:#171733;--line:rgba(255,255,255,.12);--text:#fff;--muted:#b9b6d6}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(circle at 50% 0%,#221a44,#0b0b1a 60%);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+  h1{font-size:22px;margin:0 0 4px;text-align:center}
+  .sub{color:var(--muted);font-size:13px;text-align:center;margin:0 0 16px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tabs button{flex:1;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);font-weight:900;font-size:14px;cursor:pointer}
+  .tabs button.on{background:linear-gradient(135deg,#ffd166,#ff9f1c);color:#221a08;border-color:transparent}
+  .panel{display:none}
+  .panel.on{display:block}
+  .bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:900;font-size:14px}
+  .bar span b{color:#ffd166}
+  #field{position:relative;height:420px;background:linear-gradient(180deg,#141433,#0d0d22);border:1px solid var(--line);border-radius:18px;overflow:hidden;touch-action:manipulation}
+  .bub{position:absolute;border-radius:50%;display:grid;place-items:center;font-size:26px;cursor:pointer;animation:pop .18s ease-out;box-shadow:inset 0 -6px 14px rgba(0,0,0,.25)}
+  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  .pop{transform:scale(1.4);opacity:0;transition:transform .18s,opacity .18s}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .card{aspect-ratio:1;border-radius:16px;background:linear-gradient(135deg,#3a2f6e,#241d47);border:1px solid var(--line);display:grid;place-items:center;font-size:34px;cursor:pointer;user-select:none;transition:transform .12s}
+  .card:active{transform:scale(.96)}
+  .card.open{background:#fff}
+  .card.done{background:rgba(34,197,94,.25);border-color:rgba(34,197,94,.6)}
+  .btn{width:100%;margin-top:12px;padding:14px;border-radius:14px;border:0;font-size:15px;font-weight:900;background:linear-gradient(135deg,#ffd166,#ff9f1c);color:#221a08;cursor:pointer}
+  .msg{text-align:center;font-weight:900;color:#ffd166;margin-top:10px;min-height:20px}
+  footer{text-align:center;color:#6d6788;font-size:12px;margin-top:18px}
+</style>
 </head>
-<body style="background:#0b0b0f"></body>
+<body>
+<div class="wrap">
+  <h1>Bachchon ka Khel</h1>
+  <p class="sub">Do mazedaar khel - ungli se kheliye</p>
+
+  <div class="tabs">
+    <button id="tabBub" class="on">Bubble Pop</button>
+    <button id="tabMem">Memory</button>
+  </div>
+
+  <!-- Bubble Pop -->
+  <div class="panel on" id="pBub">
+    <div class="bar"><span>Score: <b id="bScore">0</b></span><span>Time: <b id="bTime">45</b></span></div>
+    <div id="field"></div>
+    <button class="btn" id="bStart">Shuru kariye</button>
+    <div class="msg" id="bMsg"></div>
+  </div>
+
+  <!-- Memory -->
+  <div class="panel" id="pMem">
+    <div class="bar"><span>Jodi: <b id="mPairs">0/6</b></span><span>Chaal: <b id="mMoves">0</b></span></div>
+    <div class="grid" id="mGrid"></div>
+    <button class="btn" id="mStart">Naya khel</button>
+    <div class="msg" id="mMsg"></div>
+  </div>
+
+  <footer>Bachchon ke liye - bilkul free</footer>
+</div>
+
+<script>
+/* ---------- tabs ---------- */
+var tabBub = document.getElementById('tabBub');
+var tabMem = document.getElementById('tabMem');
+tabBub.addEventListener('click', function () {
+  tabBub.classList.add('on'); tabMem.classList.remove('on');
+  document.getElementById('pBub').classList.add('on');
+  document.getElementById('pMem').classList.remove('on');
+});
+tabMem.addEventListener('click', function () {
+  tabMem.classList.add('on'); tabBub.classList.remove('on');
+  document.getElementById('pMem').classList.add('on');
+  document.getElementById('pBub').classList.remove('on');
+  if (!memStarted) startMemory();
+});
+
+/* ---------- Bubble Pop ---------- */
+(function () {
+  var field = document.getElementById('field');
+  var scoreEl = document.getElementById('bScore');
+  var timeEl = document.getElementById('bTime');
+  var msg = document.getElementById('bMsg');
+  var startBtn = document.getElementById('bStart');
+
+  var colors = ['#ff6b6b', '#4ecdc4', '#ffd166', '#a78bfa', '#34d399', '#f472b6', '#60a5fa'];
+  var faces = ['😀', '🐶', '🌸', '⭐', '🍎', '🐟', '🎈', '🐻'];
+  var score = 0, timeLeft = 45, running = false, spawnTimer = null, clockTimer = null;
+
+  function reset() {
+    field.innerHTML = '';
+    score = 0; timeLeft = 45;
+    scoreEl.textContent = '0';
+    timeEl.textContent = '45';
+    msg.textContent = '';
+  }
+
+  function spawn() {
+    if (!running) return;
+    var size = 46 + Math.random() * 34;
+    var el = document.createElement('div');
+    el.className = 'bub';
+    el.style.width = size + 'px';
+    el.style.height = size + 'px';
+    el.style.left = (Math.random() * (field.clientWidth - size)) + 'px';
+    el.style.top = (field.clientHeight - size) + 'px';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.textContent = faces[Math.floor(Math.random() * faces.length)];
+
+    var dur = 3200 + Math.random() * 1800;
+    el.style.transition = 'top ' + dur + 'ms linear';
+
+    el.addEventListener('click', function () {
+      if (!running || el.dataset.popped) return;
+      el.dataset.popped = '1';
+      el.classList.add('pop');
+      score += 10;
+      scoreEl.textContent = score;
+      setTimeout(function () { el.remove(); }, 200);
+    });
+
+    field.appendChild(el);
+    requestAnimationFrame(function () {
+      el.style.top = (-size - 10) + 'px';
+    });
+
+    setTimeout(function () {
+      if (el.parentNode && !el.dataset.popped) el.remove();
+    }, dur + 200);
+  }
+
+  function start() {
+    reset();
+    running = true;
+    startBtn.textContent = 'Chalu hai...';
+    spawnTimer = setInterval(spawn, 520);
+    clockTimer = setInterval(function () {
+      timeLeft--;
+      timeEl.textContent = timeLeft;
+      if (timeLeft <= 0) stop();
+    }, 1000);
+    spawn();
+  }
+
+  function stop() {
+    running = false;
+    clearInterval(spawnTimer); clearInterval(clockTimer);
+    startBtn.textContent = 'Dobara kheliye';
+    msg.textContent = 'Khel khatam! Aapka score: ' + score + ' 🎉';
+    field.innerHTML = '';
+  }
+
+  startBtn.addEventListener('click', function () {
+    if (running) return;
+    start();
+  });
+})();
+
+/* ---------- Memory ---------- */
+var memStarted = false;
+(function () {
+  var grid = document.getElementById('mGrid');
+  var pairsEl = document.getElementById('mPairs');
+  var movesEl = document.getElementById('mMoves');
+  var msg = document.getElementById('mMsg');
+  var startBtn = document.getElementById('mStart');
+
+  var icons = ['🐶', '🐱', '🐼', '🦁', '🐸', '🐵'];
+  var first = null, lock = false, pairs = 0, moves = 0;
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function startMemory() {
+    memStarted = true;
+    var deck = shuffle(icons.concat(icons));
+    first = null; lock = false; pairs = 0; moves = 0;
+    pairsEl.textContent = '0/6';
+    movesEl.textContent = '0';
+    msg.textContent = '';
+    grid.innerHTML = '';
+
+    deck.forEach(function (ic) {
+      var c = document.createElement('div');
+      c.className = 'card';
+      c.dataset.icon = ic;
+      c.textContent = '';
+      c.addEventListener('click', function () { flip(c); });
+      grid.appendChild(c);
+    });
+  }
+
+  function flip(c) {
+    if (lock || c.classList.contains('open') || c.classList.contains('done')) return;
+    c.classList.add('open');
+    c.textContent = c.dataset.icon;
+
+    if (!first) { first = c; return; }
+
+    moves++;
+    movesEl.textContent = moves;
+
+    if (first.dataset.icon === c.dataset.icon) {
+      first.classList.add('done');
+      c.classList.add('done');
+      first = null;
+      pairs++;
+      pairsEl.textContent = pairs + '/6';
+      if (pairs === 6) msg.textContent = 'Sab jodi mil gayi! 🎉 ' + moves + ' chaal me';
+    } else {
+      lock = true;
+      var a = first, b = c;
+      first = null;
+      setTimeout(function () {
+        a.classList.remove('open'); a.textContent = '';
+        b.classList.remove('open'); b.textContent = '';
+        lock = false;
+      }, 700);
+    }
+  }
+
+  startBtn.addEventListener('click', startMemory);
+})();
+</script>
+</body>
 </html>
