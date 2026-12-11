@@ -97,9 +97,20 @@
     { n: 'Hero Splendor', sub: '100cc - sadak ka raja', col: '#38bdf8', col2: '#0f6ea8', type: 'commuter', spd: 1.0, ctrl: 1.0, cost: 0 },
     { n: 'Bajaj Pulsar 150', sub: '150cc - tez aur halki', col: '#a78bfa', col2: '#5b3fb0', type: 'sport', spd: 1.15, ctrl: 0.95, cost: 300 },
     { n: 'Royal Enfield Bullet', sub: '350cc - dhadakti aawaz', col: '#22c55e', col2: '#0f6b34', type: 'cruiser', spd: 1.22, ctrl: 0.9, cost: 900 },
-    { n: 'KTM Duke 390', sub: '390cc - toofan', col: '#ff8a1c', col2: '#a8410a', type: 'naked', spd: 1.38, ctrl: 0.86, cost: 2200 },
+    { n: 'KTM Duke 390', sub: '390cc - toofan', col: '#ff8a1c', col2: '#a8410a', type: 'naked', spd: 1.38, ctrl: 0.86, cost: 2200, img: 'assets/bike-duke.png' },
     { n: 'Yamaha R15', sub: '155cc - race machine', col: '#ef4444', col2: '#8f1111', type: 'sport', spd: 1.5, ctrl: 0.82, cost: 4000 }
   ];
+
+  var IMGS = {};
+  function getImg(src) {
+    if (!IMGS[src]) {
+      var im = new Image();
+      im.src = src;
+      IMGS[src] = im;
+    }
+    return IMGS[src];
+  }
+  BIKES.forEach(function (b) { if (b.img) getImg(b.img); });
 
   function money(n) {
     save.coins += n;
@@ -135,7 +146,10 @@
       var sel = save.bike === i;
       var el = document.createElement('div');
       el.className = 'card' + (sel ? ' sel' : '');
-      el.innerHTML = '<div class="bike">' + bikeSVG(b.col, b.type) + '</div>' +
+      var thumb = b.img
+        ? '<img src="' + b.img + '" style="width:70px;height:52px;object-fit:contain" alt="">'
+        : bikeSVG(b.col, b.type);
+      el.innerHTML = '<div class="bike">' + thumb + '</div>' +
         '<div><h4>' + b.n + '</h4><p>' + b.sub + '</p><p>Speed ' + Math.round(b.spd * 100) + '% • Control ' + Math.round(b.ctrl * 100) + '%</p></div>' +
         '<button ' + (!owned && save.coins < b.cost ? 'disabled' : '') + '>' +
         (sel ? 'CHAL RAHI' : owned ? 'CHUNIYE' : (save.coins < b.cost ? b.cost + ' sikka' : 'KHARIDIYE')) + '</button>';
@@ -302,6 +316,21 @@
   }
 
   function drawBike(x, y, scale, b, tilt) {
+    if (b.img) {
+      var im = getImg(b.img);
+      if (im && im.complete && im.naturalWidth) {
+        var w = 150 * scale, h = w * (im.naturalHeight / im.naturalWidth);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt || 0);
+        // parchhai
+        ctx.fillStyle = 'rgba(0,0,0,.45)';
+        ctx.beginPath(); ctx.ellipse(0, 6, w * 0.34, 12, 0, 0, Math.PI*2); ctx.fill();
+        ctx.drawImage(im, -w/2, -h + 22, w, h);
+        ctx.restore();
+        return;
+      }
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
