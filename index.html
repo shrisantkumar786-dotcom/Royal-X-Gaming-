@@ -14,11 +14,11 @@
   .levelbox{background:#b8b0dd;border-radius:12px;padding:6px 18px;text-align:center;font-weight:900;color:#2f2a4d;font-size:16px;min-width:130px}
   .hearts{font-size:16px;letter-spacing:2px;margin-top:2px}
   .boardwrap{flex:1;display:grid;place-items:center;padding:10px}
-  .board{display:grid;gap:2px;background:#fff;padding:8px;border-radius:6px;box-shadow:0 6px 20px rgba(60,50,110,.15)}
-  .cell{width:36px;height:36px;display:grid;place-items:center;font-size:22px;line-height:1;color:#14121f;border-radius:4px;transition:background .12s,color .12s;cursor:pointer}
-  .cell.start{background:#ffe9a8}
-  .cell.goal{background:#b9f0c8}
-  .cell.path{background:#7fd3ff;color:#0b3a56}
+  .board{display:grid;gap:0;background:#fff;padding:10px;border-radius:4px;box-shadow:0 6px 20px rgba(60,50,110,.18)}
+  .cell{width:29px;height:29px;display:grid;place-items:center;font-size:16px;line-height:1;color:#000;border:1px solid #000;margin:-0.5px;background:#fff;transition:background .1s;cursor:pointer}
+  .cell.start{background:#ffe680}
+  .cell.goal{background:#a8f0b8}
+  .cell.path{background:#bfe6ff}
   .cell.wrong{background:#ffb3b3}
   .bottom{display:flex;align-items:center;gap:12px;padding:12px 14px 18px;background:#cfcae8}
   .moves{flex:1;text-align:center;font-weight:900;color:#3a3458;font-size:13px}
@@ -60,7 +60,7 @@
 
 <script>
 (function () {
-  var COLS = 7, ROWS = 9;
+  var COLS = 11, ROWS = 15;
   var DIRS = [[0,-1],[1,0],[0,1],[-1,0]]; // up, right, down, left
   var ARROW = ['▲','▶','▼','◀'];
 
@@ -127,7 +127,7 @@
 
   function draw() {
     boardEl.innerHTML = '';
-    boardEl.style.gridTemplateColumns = 'repeat(' + COLS + ', 36px)';
+    boardEl.style.gridTemplateColumns = 'repeat(' + COLS + ', 29px)';
     for (var r = 0; r < ROWS; r++) {
       for (var c = 0; c < COLS; c++) {
         var d = document.createElement('div');
