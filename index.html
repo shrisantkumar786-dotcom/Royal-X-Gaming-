@@ -34,8 +34,9 @@
   .item p{margin:0;color:#a9a4c9;font-size:11.5px}
   .item button{margin-left:auto;padding:10px 14px;border-radius:11px;border:0;font-weight:900;font-size:12.5px;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#241a08}
   .item button:disabled{background:rgba(255,255,255,.1);color:#7c7799}
-  #fightScreen{background:#000}
-  canvas{display:block;width:100%;height:auto}
+  #fightScreen{background:#000;display:none;flex-direction:column}
+  #fightScreen.on{display:flex}
+  canvas{display:block;width:100%;height:100%;object-fit:contain;background:#07070d}
   .hud{position:absolute;top:6px;left:0;right:0;padding:0 10px;display:flex;justify-content:space-between;font-size:11px;font-weight:900;text-shadow:0 2px 6px #000}
   .hud .side{width:46%}
   .hud .name{display:flex;justify-content:space-between;margin-bottom:4px}
@@ -46,7 +47,7 @@
   .p2 .bar{transform:scaleX(-1)}
   .round{position:absolute;top:40%;left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:var(--gold);text-shadow:0 4px 18px #000;opacity:0;transition:opacity .25s;pointer-events:none;padding:0 20px}
   .round.show{opacity:1}
-  .controls{position:absolute;bottom:0;left:0;right:0;padding:10px 12px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+  .controls{position:absolute;bottom:0;left:0;right:0;z-index:5;padding:10px 12px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
   .dpad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:8px}
   .dpad button,.acts button{border-radius:15px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-size:19px;font-weight:900}
   .dpad button:active,.acts button:active{background:rgba(255,197,61,.35)}
@@ -95,7 +96,7 @@
 
   <!-- FIGHT -->
   <div class="screen" id="fightScreen">
-    <canvas id="cv" width="720" height="420"></canvas>
+    <canvas id="cv" width="720" height="1280"></canvas>
     <div class="hud">
       <div class="side p1">
         <div class="name"><span>YOU</span><span id="hp1t">100</span></div>
@@ -247,7 +248,7 @@
   var cv = document.getElementById('cv');
   var ctx = cv.getContext('2d');
   var W = cv.width, H = cv.height;
-  var GROUND = H - 74;
+  var GROUND = H - 300;
   var keys = { left:false, right:false, jump:false, down:false, block:false, punch:false, kick:false };
 
   document.querySelectorAll('[data-k]').forEach(function (b) {
@@ -382,7 +383,7 @@
 
     // chaand
     ctx.fillStyle = 'rgba(255,240,200,.10)';
-    ctx.beginPath(); ctx.arc(W/2, 64, 84, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W/2, 150, 110, 0, Math.PI*2); ctx.fill();
 
     if (a.bg === 'village') {
       // jhopdi
@@ -428,11 +429,11 @@
     var bob = Math.sin(f.t * 0.08) * 1.6;
 
     ctx.fillStyle = 'rgba(0,0,0,.4)';
-    ctx.beginPath(); ctx.ellipse(cx, GROUND + 6, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, GROUND + 8, 44, 11, 0, 0, Math.PI * 2); ctx.fill();
 
     ctx.save();
     ctx.translate(cx, base + bob);
-    ctx.scale(dir * 1.35, 1.35);
+    ctx.scale(dir * 1.9, 1.9);
 
     var hipY = -46, shoulderY = -86, headY = -104;
     var armF = 0, legF = 0, lean = 0;
