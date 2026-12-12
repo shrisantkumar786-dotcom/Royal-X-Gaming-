@@ -169,94 +169,114 @@
     if (!p) return;
     var h = p.s * 0.85;
 
-    // parchhai
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, h*0.22, h*0.07, 0, 0, Math.PI*2); ctx.fill();
+    drawHuman(p.x, p.y, h, {
+      shirt: '#6b2a2a', vest: '#2a2a30', pants: '#2a2320',
+      helmet: '#2f2a2a', bag: null, walk: e.walk, dead: e.dead
+    });
 
-    if (e.dead) {
-      ctx.fillStyle = 'rgba(120,30,30,.85)';
-      ctx.beginPath(); ctx.ellipse(p.x, p.y - h*0.05, h*0.3, h*0.1, 0, 0, Math.PI*2); ctx.fill();
+    if (!e.dead) {
+      var hpw = h * 0.30;
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillRect(p.x - hpw/2, p.y - h*1.10, hpw, h*0.045);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(p.x - hpw/2, p.y - h*1.10, hpw * Math.max(0, e.hp / (30 + wave*10)), h*0.045);
+    }
+  }
+
+  function drawHuman(cx, base, h, opts) {
+    // opts: {vest, shirt, pants, skin, helmet, gun, walk, dead}
+    var swing = opts.walk ? Math.sin(opts.walk) * h * 0.06 : 0;
+    var sk = opts.skin || '#e6b98f';
+
+    // parchhai
+    ctx.fillStyle = 'rgba(0,0,0,.42)';
+    ctx.beginPath(); ctx.ellipse(cx, base, h * 0.22, h * 0.055, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (opts.dead) {
+      ctx.fillStyle = 'rgba(110,25,25,.85)';
+      ctx.beginPath(); ctx.ellipse(cx, base - h*0.05, h*0.34, h*0.10, 0, 0, Math.PI*2); ctx.fill();
       return;
     }
 
-    var swing = Math.sin(e.walk) * h * 0.08;
+    // pair + boots
+    ctx.strokeStyle = opts.pants; ctx.lineWidth = h * 0.105; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - h*0.055, base - h*0.44); ctx.lineTo(cx - h*0.085 + swing, base - h*0.05); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + h*0.055, base - h*0.44); ctx.lineTo(cx + h*0.085 - swing, base - h*0.05); ctx.stroke();
+    ctx.strokeStyle = '#191c24'; ctx.lineWidth = h * 0.075;
+    ctx.beginPath(); ctx.moveTo(cx - h*0.085 + swing, base - h*0.05); ctx.lineTo(cx - h*0.13 + swing, base); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + h*0.085 - swing, base - h*0.05); ctx.lineTo(cx + h*0.13 - swing, base); ctx.stroke();
 
-    // pair
-    ctx.strokeStyle = '#2f3644'; ctx.lineWidth = h*0.10; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(p.x - h*0.06, p.y - h*0.42); ctx.lineTo(p.x - h*0.10 + swing, p.y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(p.x + h*0.06, p.y - h*0.42); ctx.lineTo(p.x + h*0.10 - swing, p.y); ctx.stroke();
-
-    // dhad
-    ctx.fillStyle = '#7a2f2f';
+    // dhad (shirt)
+    ctx.fillStyle = opts.shirt;
     ctx.beginPath();
-    ctx.moveTo(p.x - h*0.15, p.y - h*0.40);
-    ctx.lineTo(p.x - h*0.13, p.y - h*0.78);
-    ctx.lineTo(p.x + h*0.13, p.y - h*0.78);
-    ctx.lineTo(p.x + h*0.15, p.y - h*0.40);
+    ctx.moveTo(cx - h*0.155, base - h*0.42);
+    ctx.lineTo(cx - h*0.145, base - h*0.78);
+    ctx.quadraticCurveTo(cx, base - h*0.82, cx + h*0.145, base - h*0.78);
+    ctx.lineTo(cx + h*0.155, base - h*0.42);
     ctx.closePath(); ctx.fill();
 
-    // haath + bandook
-    ctx.strokeStyle = '#6d2a2a'; ctx.lineWidth = h*0.075;
-    ctx.beginPath(); ctx.moveTo(p.x + h*0.10, p.y - h*0.72); ctx.lineTo(p.x + h*0.24, p.y - h*0.58); ctx.stroke();
-    ctx.strokeStyle = '#20242e'; ctx.lineWidth = h*0.05;
-    ctx.beginPath(); ctx.moveTo(p.x + h*0.22, p.y - h*0.58); ctx.lineTo(p.x + h*0.34, p.y - h*0.62); ctx.stroke();
+    // vest
+    ctx.fillStyle = opts.vest;
+    ctx.beginPath();
+    ctx.moveTo(cx - h*0.135, base - h*0.44);
+    ctx.lineTo(cx - h*0.125, base - h*0.74);
+    ctx.lineTo(cx + h*0.125, base - h*0.74);
+    ctx.lineTo(cx + h*0.135, base - h*0.44);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.fillRect(cx - h*0.10, base - h*0.66, h*0.20, h*0.05);
 
-    // sir
-    ctx.fillStyle = '#e0b48c';
-    ctx.beginPath(); ctx.arc(p.x, p.y - h*0.88, h*0.11, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#3b4453';
-    ctx.beginPath(); ctx.arc(p.x, p.y - h*0.92, h*0.115, Math.PI, Math.PI*2); ctx.fill();
+    // bag
+    if (opts.bag) {
+      ctx.fillStyle = opts.bag;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(cx - h*0.115, base - h*0.72, h*0.23, h*0.26, h*0.04);
+      else ctx.rect(cx - h*0.115, base - h*0.72, h*0.23, h*0.26);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = h*0.012;
+      ctx.beginPath(); ctx.moveTo(cx - h*0.115, base - h*0.62); ctx.lineTo(cx + h*0.115, base - h*0.62); ctx.stroke();
+    }
 
-    // jaan ki patti
-    var hpw = h * 0.34;
-    ctx.fillStyle = 'rgba(0,0,0,.55)';
-    ctx.fillRect(p.x - hpw/2, p.y - h*1.12, hpw, h*0.05);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(p.x - hpw/2, p.y - h*1.12, hpw * Math.max(0, e.hp / (30 + wave*10)), h*0.05);
+    // haath
+    ctx.strokeStyle = opts.shirt; ctx.lineWidth = h*0.072;
+    ctx.beginPath(); ctx.moveTo(cx - h*0.14, base - h*0.74); ctx.lineTo(cx - h*0.20, base - h*0.52); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + h*0.14, base - h*0.74); ctx.lineTo(cx + h*0.24, base - h*0.60); ctx.stroke();
+
+    // bandook
+    ctx.strokeStyle = '#1b1f28'; ctx.lineWidth = h*0.045; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + h*0.22, base - h*0.58); ctx.lineTo(cx + h*0.40, base - h*0.64); ctx.stroke();
+    ctx.strokeStyle = '#2c313c'; ctx.lineWidth = h*0.03;
+    ctx.beginPath(); ctx.moveTo(cx + h*0.26, base - h*0.60); ctx.lineTo(cx + h*0.27, base - h*0.50); ctx.stroke();
+
+    // gardan
+    ctx.fillStyle = sk;
+    ctx.fillRect(cx - h*0.035, base - h*0.84, h*0.07, h*0.05);
+
+    // sir + chehra
+    ctx.beginPath(); ctx.arc(cx, base - h*0.895, h*0.10, 0, Math.PI*2); ctx.fill();
+    // aankh
+    ctx.fillStyle = '#1a1a22';
+    ctx.beginPath(); ctx.arc(cx + h*0.035, base - h*0.905, h*0.014, 0, Math.PI*2); ctx.fill();
+
+    // helmet
+    ctx.fillStyle = opts.helmet;
+    ctx.beginPath();
+    ctx.arc(cx, base - h*0.915, h*0.108, Math.PI * 1.03, Math.PI * 2.02);
+    ctx.fill();
+    ctx.fillRect(cx - h*0.108, base - h*0.925, h*0.216, h*0.028);
   }
 
   function drawPlayer() {
-    var base = H * 0.93;
-    var cx = W/2;
-    var h = H * 0.30;
-
-    // parchhai
-    ctx.fillStyle = 'rgba(0,0,0,.4)';
-    ctx.beginPath(); ctx.ellipse(cx, base, h*0.20, h*0.05, 0, 0, Math.PI*2); ctx.fill();
-
-    // pair
-    ctx.strokeStyle = '#2a3140'; ctx.lineWidth = h*0.11; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(cx - h*0.06, base - h*0.42); ctx.lineTo(cx - h*0.09, base); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + h*0.06, base - h*0.42); ctx.lineTo(cx + h*0.09, base); ctx.stroke();
-
-    // dhad
-    ctx.fillStyle = '#2f6b4f';
-    ctx.beginPath();
-    ctx.moveTo(cx - h*0.17, base - h*0.40);
-    ctx.lineTo(cx - h*0.15, base - h*0.80);
-    ctx.lineTo(cx + h*0.15, base - h*0.80);
-    ctx.lineTo(cx + h*0.17, base - h*0.40);
-    ctx.closePath(); ctx.fill();
-
-    // bag
-    ctx.fillStyle = '#4a3a26';
-    ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(cx - h*0.13, base - h*0.76, h*0.26, h*0.30, h*0.05) : ctx.rect(cx - h*0.13, base - h*0.76, h*0.26, h*0.30);
-    ctx.fill();
-
-    // sir + helmet
-    ctx.fillStyle = '#e0b48c';
-    ctx.beginPath(); ctx.arc(cx, base - h*0.90, h*0.115, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#3b4453';
-    ctx.beginPath(); ctx.arc(cx, base - h*0.93, h*0.125, Math.PI*1.02, Math.PI*2.0); ctx.fill();
-
-    // bandook
-    ctx.strokeStyle = '#20242e'; ctx.lineWidth = h*0.06;
-    ctx.beginPath(); ctx.moveTo(cx + h*0.12, base - h*0.62); ctx.lineTo(cx + h*0.40, base - h*0.74); ctx.stroke();
+    var base = H * 0.94;
+    drawHuman(W/2, base, H * 0.34, {
+      shirt: '#2f6b4f', vest: '#3d3a33', pants: '#26303f',
+      helmet: '#3b4453', bag: '#4a3a26', gun: true
+    });
 
     if (muzzle > 0) {
-      ctx.fillStyle = 'rgba(255,220,120,' + (muzzle / 6) + ')';
-      ctx.beginPath(); ctx.arc(cx + h*0.42, base - h*0.75, h*0.06, 0, Math.PI*2); ctx.fill();
+      var h = H * 0.34;
+      ctx.fillStyle = 'rgba(255,220,120,' + (muzzle / 7) + ')';
+      ctx.beginPath(); ctx.arc(W/2 + h*0.42, base - h*0.65, h*0.055, 0, Math.PI*2); ctx.fill();
     }
   }
 
