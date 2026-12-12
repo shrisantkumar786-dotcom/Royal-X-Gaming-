@@ -2,8 +2,381 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title></title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>3D Bike Race</title>
+<meta name="theme-color" content="#05060f" />
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{height:100%;margin:0;background:#05060f;overflow:hidden;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#fff}
+  #app{position:relative;width:100%;height:100%}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;font-weight:900;font-size:13px;text-shadow:0 2px 8px #000;pointer-events:none}
+  .box{background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:8px 13px}
+  .box b{color:#ffc53d}
+  .ctrl{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;padding:18px 20px 28px;gap:14px}
+  .ctrl button{width:88px;height:88px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.13);color:#fff;font-size:32px;font-weight:900;backdrop-filter:blur(4px)}
+  .ctrl button:active{background:rgba(255,197,61,.45)}
+  .start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(4,5,14,.9);text-align:center;padding:26px}
+  .start h1{margin:0;font-size:30px;letter-spacing:2px}
+  .start h1 span{color:#ffc53d}
+  .start p{margin:0;color:#a9a4c9;font-size:13.5px;max-width:300px}
+  .start button{margin-top:10px;padding:16px 36px;border-radius:16px;border:0;font-size:17px;font-weight:900;background:linear-gradient(135deg,#ffc53d,#ff9f1c);color:#241a08}
+  .over{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(4,5,14,.93);text-align:center;padding:24px}
+  .over.on{display:flex}
+  .over h2{margin:0;font-size:26px;color:#ffc53d}
+  .over p{margin:0;color:#b9b6d6;font-size:14px}
+  .over button{margin-top:12px;padding:15px 32px;border-radius:16px;border:0;font-weight:900;font-size:15px;background:linear-gradient(135deg,#ffc53d,#ff9f1c);color:#241a08}
+</style>
 </head>
-<body style="background:#0b0b0f"></body>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <div class="hud">
+    <span class="box">Speed <b id="hSpeed">0</b> km/h</span>
+    <span class="box">Doori <b id="hDist">0</b> m</span>
+    <span class="box">Sikka <b id="hCoin">0</b></span>
+  </div>
+
+  <div class="ctrl">
+    <button id="btnL">◀</button>
+    <button id="btnR">▶</button>
+  </div>
+
+  <div class="start" id="startBox">
+    <h1>3D BIKE <span>RACE</span></h1>
+    <p>Sadak par daudaiye. ◀ ▶ se bachiye. Gaadi se takraye to khel khatam.</p>
+    <button id="startBtn">RACE SHURU</button>
+  </div>
+
+  <div class="over" id="overBox">
+    <h2 id="overTitle">TUT GAYI!</h2>
+    <p id="overText"></p>
+    <button id="againBtn">DOBARA</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, HORIZON = 0, FOCAL = 0;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    HORIZON = H * 0.44;
+    FOCAL = W * 1.15;
+  }
+  window.addEventListener('resize', resize);
+
+  /* ---------- 3D camera ---------- */
+  var CAM_Y = 2.4, CAM_Z = 0, camX = 0;
+
+  function project(x, y, zRel) {
+    if (zRel < 0.6) return null;
+    var s = FOCAL / zRel;
+    return { x: W / 2 + (x - camX) * s, y: HORIZON + (CAM_Y - y) * s, s: s };
+  }
+
+  /* ---------- road ---------- */
+  var ROAD_W = 7;
+  var roadZ = 0;
+
+  function curveAt(z) {
+    return Math.sin(z * 0.021) * 5.2 + Math.sin(z * 0.007) * 9;
+  }
+
+  function drawSky() {
+    var g = ctx.createLinearGradient(0, 0, 0, HORIZON + 20);
+    g.addColorStop(0, '#0a0f2e');
+    g.addColorStop(0.55, '#4a2154');
+    g.addColorStop(1, '#c2603f');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, HORIZON + 20);
+
+    // sooraj
+    var sx = W / 2 + Math.sin(roadZ * 0.0004) * 60;
+    var rg = ctx.createRadialGradient(sx, HORIZON - 30, 8, sx, HORIZON - 30, 150);
+    rg.addColorStop(0, 'rgba(255,210,140,.95)');
+    rg.addColorStop(1, 'rgba(255,140,90,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(sx, HORIZON - 30, 150, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,236,190,.95)';
+    ctx.beginPath(); ctx.arc(sx, HORIZON - 30, 46, 0, Math.PI * 2); ctx.fill();
+
+    // pahad
+    ctx.fillStyle = 'rgba(24,16,44,.9)';
+    ctx.beginPath();
+    ctx.moveTo(0, HORIZON + 20);
+    for (var x = 0; x <= W; x += 40) {
+      ctx.lineTo(x, HORIZON - 20 - Math.sin((x + roadZ * 0.5) * 0.012) * 26);
+    }
+    ctx.lineTo(W, HORIZON + 20);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function quad(p1, p2, p3, p4, fill) {
+    if (!p1 || !p2 || !p3 || !p4) return;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+    ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+  }
+
+  function drawRoad() {
+    var seg = 6;
+    var startZ = Math.floor(roadZ / seg) * seg;
+
+    for (var i = 40; i >= 0; i--) {
+      var z1 = startZ + i * seg;
+      if (z1 - roadZ + 3 < 4) continue;
+      var z2 = z1 + seg;
+      var c1 = curveAt(z1), c2 = curveAt(z2);
+
+      var l1 = project(c1 - ROAD_W, 0, z1 - roadZ + 3);
+      var r1 = project(c1 + ROAD_W, 0, z1 - roadZ + 3);
+      var l2 = project(c2 - ROAD_W, 0, z2 - roadZ + 3);
+      var r2 = project(c2 + ROAD_W, 0, z2 - roadZ + 3);
+      if (!l1 || !r1 || !l2 || !r2) continue;
+
+      var dark = (Math.floor(z1 / seg) % 2 === 0);
+      quad(l1, r1, r2, l2, dark ? '#22202e' : '#1b1a26');
+
+      // kinare ki safed patti
+      var e1 = project(c1 - ROAD_W - 0.35, 0, z1 - roadZ + 3);
+      var e2 = project(c2 - ROAD_W - 0.35, 0, z2 - roadZ + 3);
+      var f1 = project(c1 - ROAD_W, 0, z1 - roadZ + 3);
+      var f2 = project(c2 - ROAD_W, 0, z2 - roadZ + 3);
+      quad(e1, f1, f2, e2, 'rgba(255,255,255,.55)');
+
+      var g1 = project(c1 + ROAD_W, 0, z1 - roadZ + 3);
+      var g2 = project(c2 + ROAD_W, 0, z2 - roadZ + 3);
+      var h1 = project(c1 + ROAD_W + 0.35, 0, z1 - roadZ + 3);
+      var h2 = project(c2 + ROAD_W + 0.35, 0, z2 - roadZ + 3);
+      quad(g1, h1, h2, g2, 'rgba(255,255,255,.55)');
+
+      // beech ki patti
+      if (Math.floor(z1 / seg) % 4 === 0) {
+        var m1 = project(c1 - 0.18, 0, z1 - roadZ + 3);
+        var m2 = project(c1 + 0.18, 0, z1 - roadZ + 3);
+        var m3 = project(c2 + 0.18, 0, z2 - roadZ + 3);
+        var m4 = project(c2 - 0.18, 0, z2 - roadZ + 3);
+        quad(m1, m2, m3, m4, 'rgba(255,255,255,.45)');
+      }
+    }
+  }
+
+  /* ---------- cars (3D boxes) ---------- */
+  var cars = [];
+
+  function spawnCar(z) {
+    var opts = [-1, 0, 1].filter(function (l) { return Math.abs(l * 2.2 - playerOffset) > 2.4; });
+    var lane = opts.length ? opts[Math.floor(Math.random() * opts.length)] : 0;
+    cars.push({ z: z, lane: lane, col: ['#ef4444','#22c55e','#eab308','#a855f7','#38bdf8'][Math.floor(Math.random()*5)] });
+  }
+
+  function drawBox(x, y, z, w, h, d, col, shade) {
+    var p = [];
+    var xs = [-w/2, w/2], ys = [0, h], zs = [z - d/2, z + d/2];
+    for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) for (var k = 0; k < 2; k++) {
+      p.push(project(x + xs[i], y + ys[j], zs[k]));
+    }
+    // order: 000,001,010,011,100,101,110,111
+    function q(a, b, c, dd, fill) { quad(p[a], p[b], p[c], p[dd], fill); }
+    q(2, 3, 7, 6, shade);       // aage
+    q(0, 1, 5, 4, col);         // peeche
+    q(0, 2, 6, 4, col);         // baayein
+    q(1, 3, 7, 5, col);         // daayein
+    q(4, 5, 7, 6, '#0e0e16');   // upar (chhat)
+  }
+
+  function drawCars() {
+    cars.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (c) {
+      var z = c.z - roadZ + 3;
+      if (z < 5 || z > 260) return;
+      var cx3 = curveAt(c.z) + c.lane * 2.2;
+      drawBox(cx3, 0, z, 1.9, 1.5, 4.2, c.col, '#0b0b12');
+      // back light
+      var lp = project(cx3, 0.7, z - 2.1);
+      if (lp) {
+        ctx.fillStyle = 'rgba(255,70,70,.95)';
+        ctx.beginPath(); ctx.arc(lp.x, lp.y, Math.max(1.5, 5 * lp.s / 200), 0, Math.PI*2); ctx.fill();
+      }
+    });
+  }
+
+  /* ---------- player bike (drawn in 3D-ish) ---------- */
+  var playerX = 0, playerOffset = 0, tilt = 0;
+
+  function drawBike() {
+    var cx = W / 2 + (playerX - camX) * (W * 0.055);
+    var cy = H * 0.74;
+    var w = Math.min(W * 0.42, 170);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt * 0.35);
+
+    // parchhai
+    ctx.fillStyle = 'rgba(0,0,0,.5)';
+    ctx.beginPath();
+    ctx.ellipse(0, w * 0.06, w * 0.30, w * 0.07, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // pichla pahiya
+    ctx.fillStyle = '#0b0b12';
+    ctx.beginPath(); ctx.ellipse(0, w * 0.02, w * 0.10, w * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2c2c3a';
+    ctx.beginPath(); ctx.ellipse(0, w * 0.02, w * 0.05, w * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+
+    // body
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.26, -w * 0.16);
+    ctx.quadraticCurveTo(0, -w * 0.52, w * 0.26, -w * 0.16);
+    ctx.lineTo(w * 0.18, w * 0.02);
+    ctx.quadraticCurveTo(0, w * 0.12, -w * 0.18, w * 0.02);
+    ctx.closePath(); ctx.fill();
+
+    // seat
+    ctx.fillStyle = '#15151f';
+    ctx.beginPath(); ctx.ellipse(0, -w * 0.19, w * 0.17, w * 0.08, 0, 0, Math.PI*2); ctx.fill();
+
+    // rider
+    ctx.fillStyle = '#0f2a3d';
+    ctx.beginPath(); ctx.ellipse(0, -w * 0.34, w * 0.15, w * 0.15, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e9edf5';
+    ctx.beginPath(); ctx.arc(0, -w * 0.52, w * 0.115, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#101018';
+    ctx.beginPath(); ctx.arc(0, -w * 0.54, w * 0.075, Math.PI*1.05, Math.PI*1.95); ctx.fill();
+
+    // back light
+    ctx.fillStyle = 'rgba(255,70,70,.95)';
+    ctx.beginPath(); ctx.arc(0, -w * 0.02, w * 0.045, 0, Math.PI*2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  /* ---------- game ---------- */
+  var speed = 0, dist = 0, coins = 0, running = false, spawnT = 0;
+  var keys = { l: false, r: false };
+
+  function reset() {
+    speed = 45; dist = 0; coins = 0; tilt = 0;
+    roadZ = 0; camX = curveAt(0); playerOffset = 0; playerX = camX;
+    cars = []; spawnT = 0;
+    for (var i = 1; i <= 3; i++) spawnCar(260 + i * 120);
+    document.getElementById('overBox').classList.remove('on');
+  }
+
+  function start() {
+    reset();
+    running = true;
+    document.getElementById('startBox').style.display = 'none';
+  }
+
+  function end() {
+    running = false;
+    document.getElementById('overTitle').textContent = 'TUT GAYI!';
+    document.getElementById('overText').textContent =
+      'Doori: ' + Math.round(dist) + ' m  •  Speed: ' + Math.round(speed) + ' km/h';
+    document.getElementById('overBox').classList.add('on');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', start);
+  document.getElementById('againBtn').addEventListener('click', start);
+
+  function bindHold(el, key) {
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); keys[key] = true; });
+    el.addEventListener('pointerup', function (e) { e.preventDefault(); keys[key] = false; });
+    el.addEventListener('pointercancel', function () { keys[key] = false; });
+    el.addEventListener('pointerleave', function () { keys[key] = false; });
+  }
+  bindHold(document.getElementById('btnL'), 'l');
+  bindHold(document.getElementById('btnR'), 'r');
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') keys.l = true;
+    if (e.key === 'ArrowRight') keys.r = true;
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft') keys.l = false;
+    if (e.key === 'ArrowRight') keys.r = false;
+  });
+
+  var last = 0;
+  function loop(t) {
+    var dt = Math.min(50, t - last) / 16.7; last = t;
+
+    if (running) {
+      speed += 0.16 * dt;
+      if (speed > 230) speed = 230;
+      dist += speed * dt * 0.02;
+      roadZ += speed * dt * 0.035;
+      camX = curveAt(roadZ);
+
+      var steer = (keys.l ? -1 : 0) + (keys.r ? 1 : 0);
+      playerOffset += steer * 0.10 * dt * (1 + speed / 260);
+      var lim = ROAD_W - 1.0;
+      if (playerOffset > lim) playerOffset = lim;
+      if (playerOffset < -lim) playerOffset = -lim;
+      tilt += ((steer * 0.5) - tilt) * 0.12 * dt;
+      playerX = camX + playerOffset;
+
+      spawnT += dt;
+      if (spawnT > 120) {
+        spawnT = 0;
+        spawnCar(roadZ + 520);
+      }
+
+      // cars aage badho aur takkar dekho
+      for (var i = cars.length - 1; i >= 0; i--) {
+        var c = cars[i];
+        var cz = c.z - roadZ;
+        var cx3 = curveAt(c.z) + c.lane * 2.2;
+        if (cz < 2.2 && cz > -2.5) {
+          if (Math.abs(cx3 - camX - playerOffset) < 1.7) { end(); }
+        }
+        if (cz < -6) cars.splice(i, 1);
+      }
+
+      document.getElementById('hSpeed').textContent = Math.round(speed);
+      document.getElementById('hDist').textContent = Math.round(dist);
+      document.getElementById('hCoin').textContent = coins;
+    }
+
+    drawSky();
+    ctx.fillStyle = '#12111c';
+    ctx.fillRect(0, HORIZON, W, H - HORIZON);
+    drawRoad();
+    drawCars();
+    drawBike();
+
+    // speed lines
+    if (running && speed > 120) {
+      ctx.strokeStyle = 'rgba(255,255,255,' + Math.min(.25, (speed - 120) / 400) + ')';
+      ctx.lineWidth = 2;
+      for (var k = 0; k < 12; k++) {
+        var ang = (k / 12) * Math.PI * 2 + roadZ * 0.001;
+        var r1 = W * 0.55, r2 = W * 0.75;
+        ctx.beginPath();
+        ctx.moveTo(W/2 + Math.cos(ang) * r1, H*0.55 + Math.sin(ang) * r1 * 0.5);
+        ctx.lineTo(W/2 + Math.cos(ang) * r2, H*0.55 + Math.sin(ang) * r2 * 0.5);
+        ctx.stroke();
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  reset();
+  requestAnimationFrame(function (t) { last = t; loop(t); });
+})();
+</script>
+</body>
 </html>
