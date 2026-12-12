@@ -2,8 +2,187 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title></title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>3D Shooting</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{height:100%;margin:0;background:#05060f;overflow:hidden;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#fff}
+  #app{position:relative;width:100%;height:100%}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;font-weight:900;font-size:13px;text-shadow:0 2px 8px #000;pointer-events:none}
+  .box{background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:8px 13px}
+  .box b{color:#ffc53d}
+  .cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none}
+  .cross:before,.cross:after{content:'';position:absolute;background:rgba(255,255,255,.85)}
+  .cross:before{left:50%;top:0;width:2px;height:100%;margin-left:-1px}
+  .cross:after{top:50%;left:0;height:2px;width:100%;margin-top:-1px}
+  .fire{position:absolute;right:22px;bottom:26px;width:92px;height:92px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,80,80,.22);color:#fff;font-size:15px;font-weight:900;backdrop-filter:blur(4px)}
+</style>
 </head>
-<body style="background:#0b0b0f"></body>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <span class="box">Score <b id="sc">0</b></span>
+    <span class="box">Time <b id="tm">60</b></span>
+    <span class="box">Ammo <b id="am">∞</b></span>
+  </div>
+  <div class="cross"></div>
+  <button class="fire" id="fire">FIRE</button>
+</div>
+<script>
+(function () {
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var W = 0, H = 0, HORIZON = 0, FOCAL = 0;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    HORIZON = H * 0.42; FOCAL = W * 1.1;
+  }
+  window.addEventListener('resize', resize);
+
+  var yaw = 0, pitch = 0;
+  function project(x, y, z) {
+    // camera yaw rotate
+    var cz = Math.cos(yaw), sz = Math.sin(yaw);
+    var rx = x * cz - z * sz;
+    var rz = x * sz + z * cz;
+    if (rz < 0.6) return null;
+    var s = FOCAL / rz;
+    return { x: W/2 + rx * s, y: HORIZON + (1.6 - y) * s + pitch * s, s: s, z: rz };
+  }
+
+  var targets = [], score = 0, timeLeft = 60, running = true, spawnT = 0;
+
+  function spawn() {
+    targets.push({
+      x: (Math.random() - 0.5) * 14,
+      y: 0.6 + Math.random() * 1.6,
+      z: 14 + Math.random() * 22,
+      vx: (Math.random() - 0.5) * 0.05,
+      hit: 0
+    });
+  }
+
+  function drawSky() {
+    var g = ctx.createLinearGradient(0, 0, 0, HORIZON + 40);
+    g.addColorStop(0, '#12305c');
+    g.addColorStop(0.6, '#4b7fb5');
+    g.addColorStop(1, '#cfe3f2');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON + 40);
+
+    // pahad
+    ctx.fillStyle = 'rgba(40,60,80,.55)';
+    ctx.beginPath(); ctx.moveTo(0, HORIZON + 40);
+    for (var x = 0; x <= W; x += 30) ctx.lineTo(x, HORIZON - 10 - Math.sin((x + yaw * 400) * 0.01) * 26);
+    ctx.lineTo(W, HORIZON + 40); ctx.closePath(); ctx.fill();
+  }
+
+  function drawGround() {
+    var g = ctx.createLinearGradient(0, HORIZON, 0, H);
+    g.addColorStop(0, '#3a4a2a');
+    g.addColorStop(1, '#1d2417');
+    ctx.fillStyle = g; ctx.fillRect(0, HORIZON, W, H - HORIZON);
+
+    // zameen par lines (depth)
+    ctx.strokeStyle = 'rgba(255,255,255,.05)';
+    for (var i = 1; i < 16; i++) {
+      var z = i * 4;
+      var s = FOCAL / z;
+      var y = HORIZON + 1.6 * s;
+      if (y < H) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    }
+  }
+
+  function drawTargets() {
+    targets.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (t) {
+      var p = project(t.x, t.y, t.z);
+      if (!p) return;
+      var r = Math.max(4, p.s * 0.42);
+
+      // target board
+      ctx.fillStyle = t.hit ? 'rgba(90,220,120,.9)' : '#e8e4da';
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = t.hit ? '#1f7a3a' : '#d43b2f';
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.62, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = t.hit ? '#8ef0a8' : '#f2e9dd';
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.28, 0, Math.PI * 2); ctx.fill();
+
+      // danda
+      ctx.fillStyle = 'rgba(60,45,30,.85)';
+      ctx.fillRect(p.x - r * 0.1, p.y + r * 0.8, r * 0.2, r * 1.6);
+    });
+  }
+
+  function drawGun() {
+    var gx = W * 0.72, gy = H * 0.92, s = W * 0.30;
+    ctx.save();
+    ctx.translate(gx, gy);
+    ctx.rotate(-0.12);
+    ctx.fillStyle = '#22242c';
+    ctx.beginPath();
+    ctx.moveTo(-s*0.10, 0); ctx.lineTo(s*0.10, 0);
+    ctx.lineTo(s*0.05, -s*0.34); ctx.lineTo(-s*0.06, -s*0.34);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#33363f';
+    ctx.fillRect(-s*0.035, -s*0.62, s*0.07, s*0.30);
+    ctx.fillStyle = '#15161b';
+    ctx.fillRect(-s*0.02, -s*0.66, s*0.04, s*0.06);
+    ctx.restore();
+  }
+
+  function fire() {
+    var best = null, bestD = 1e9;
+    targets.forEach(function (t) {
+      if (t.hit) return;
+      var p = project(t.x, t.y, t.z);
+      if (!p) return;
+      var dx = p.x - W/2, dy = p.y - H/2;
+      var d = Math.sqrt(dx*dx + dy*dy);
+      if (d < Math.max(28, p.s * 0.55) && d < bestD) { best = t; bestD = d; }
+    });
+    if (best) { best.hit = 1; score += 10; document.getElementById('sc').textContent = score; }
+  }
+
+  document.getElementById('fire').addEventListener('click', fire);
+  window.addEventListener('keydown', function (e) { if (e.code === 'Space') fire(); });
+
+  var last = 0;
+  function loop(t) {
+    var dt = Math.min(50, t - last) / 16.7; last = t;
+
+    spawnT += dt;
+    if (spawnT > 45) { spawnT = 0; if (targets.length < 7) spawn(); }
+
+    targets.forEach(function (o) {
+      o.x += o.vx * dt;
+      if (o.x > 7) o.vx = -Math.abs(o.vx);
+      if (o.x < -7) o.vx = Math.abs(o.vx);
+    });
+
+    if (running) {
+      timeLeft -= dt / 60;
+      if (timeLeft < 0) timeLeft = 0;
+      document.getElementById('tm').textContent = Math.ceil(timeLeft);
+    }
+
+    drawSky();
+    drawGround();
+    drawTargets();
+    drawGun();
+
+    requestAnimationFrame(loop);
+  }
+
+  resize();
+  for (var i = 0; i < 5; i++) spawn();
+  requestAnimationFrame(function (t) { last = t; loop(t); });
+})();
+</script>
+</body>
 </html>
