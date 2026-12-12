@@ -267,16 +267,96 @@
   }
 
   function drawPlayer() {
-    var base = H * 0.94;
-    drawHuman(W/2, base, H * 0.34, {
-      shirt: '#2f6b4f', vest: '#3d3a33', pants: '#26303f',
-      helmet: '#3b4453', bag: '#4a3a26', gun: true
-    });
+    var base = H * 0.95;
+    var h = H * 0.36;
+    var cx = W / 2;
 
+    // parchhai
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.beginPath(); ctx.ellipse(cx, base, h*0.24, h*0.05, 0, 0, Math.PI*2); ctx.fill();
+
+    // pair
+    ctx.strokeStyle = '#26303f'; ctx.lineWidth = h*0.105; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx - h*0.05, base - h*0.40); ctx.lineTo(cx - h*0.12, base - h*0.04); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + h*0.05, base - h*0.40); ctx.lineTo(cx + h*0.10, base - h*0.04); ctx.stroke();
+    ctx.strokeStyle = '#141821'; ctx.lineWidth = h*0.08;
+    ctx.beginPath(); ctx.moveTo(cx - h*0.12, base - h*0.04); ctx.lineTo(cx - h*0.17, base); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + h*0.10, base - h*0.04); ctx.lineTo(cx + h*0.15, base); ctx.stroke();
+
+    // dhad (jacket)
+    ctx.fillStyle = '#1e2a33';
+    ctx.beginPath();
+    ctx.moveTo(cx - h*0.16, base - h*0.40);
+    ctx.lineTo(cx - h*0.15, base - h*0.76);
+    ctx.quadraticCurveTo(cx, base - h*0.81, cx + h*0.15, base - h*0.76);
+    ctx.lineTo(cx + h*0.16, base - h*0.40);
+    ctx.closePath(); ctx.fill();
+
+    // vest + pattiyan
+    ctx.fillStyle = '#2b3a2f';
+    ctx.beginPath();
+    ctx.moveTo(cx - h*0.135, base - h*0.42);
+    ctx.lineTo(cx - h*0.125, base - h*0.72);
+    ctx.lineTo(cx + h*0.125, base - h*0.72);
+    ctx.lineTo(cx + h*0.135, base - h*0.42);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6b5a3e';
+    ctx.fillRect(cx - h*0.125, base - h*0.60, h*0.25, h*0.035);
+    ctx.fillRect(cx - h*0.125, base - h*0.52, h*0.25, h*0.028);
+
+    // bag
+    ctx.fillStyle = '#3b3226';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - h*0.125, base - h*0.70, h*0.25, h*0.27, h*0.04);
+    else ctx.rect(cx - h*0.125, base - h*0.70, h*0.25, h*0.27);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    ctx.fillRect(cx - h*0.125, base - h*0.62, h*0.25, h*0.02);
+
+    // sir + gardan
+    ctx.fillStyle = '#d9a878';
+    ctx.fillRect(cx - h*0.035, base - h*0.82, h*0.07, h*0.05);
+    ctx.beginPath(); ctx.arc(cx, base - h*0.875, h*0.095, 0, Math.PI*2); ctx.fill();
+    // kaan
+    ctx.beginPath(); ctx.arc(cx + h*0.085, base - h*0.875, h*0.022, 0, Math.PI*2); ctx.fill();
+
+    // helmet (PUBG jaisa - aage nikalta hua)
+    ctx.fillStyle = '#3a4148';
+    ctx.beginPath();
+    ctx.arc(cx, base - h*0.90, h*0.105, Math.PI*1.0, Math.PI*2.0);
+    ctx.fill();
+    ctx.fillRect(cx - h*0.105, base - h*0.905, h*0.21, h*0.03);
+    // helmet ka aage ka hissa
+    ctx.fillStyle = '#2f353b';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx + h*0.02, base - h*0.925, h*0.11, h*0.05, h*0.02);
+    else ctx.rect(cx + h*0.02, base - h*0.925, h*0.11, h*0.05);
+    ctx.fill();
+
+    // haath (aiming pose) - dono haath bandook par
+    ctx.strokeStyle = '#1e2a33'; ctx.lineWidth = h*0.075;
+    ctx.beginPath(); ctx.moveTo(cx - h*0.14, base - h*0.72); ctx.lineTo(cx + h*0.02, base - h*0.60); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + h*0.14, base - h*0.72); ctx.lineTo(cx + h*0.20, base - h*0.58); ctx.stroke();
+
+    // rifle (aage ki taraf)
+    ctx.strokeStyle = '#171b22'; ctx.lineWidth = h*0.05; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(cx - h*0.06, base - h*0.56); ctx.lineTo(cx + h*0.46, base - h*0.66); ctx.stroke();
+    // magazine
+    ctx.lineWidth = h*0.035;
+    ctx.beginPath(); ctx.moveTo(cx + h*0.10, base - h*0.60); ctx.lineTo(cx + h*0.13, base - h*0.48); ctx.stroke();
+    // scope
+    ctx.fillStyle = '#20252d';
+    ctx.fillRect(cx + h*0.06, base - h*0.70, h*0.10, h*0.035);
+    // stock
+    ctx.fillStyle = '#3a2f22';
+    ctx.fillRect(cx - h*0.12, base - h*0.585, h*0.09, h*0.045);
+
+    // muzzle flash
     if (muzzle > 0) {
-      var h = H * 0.34;
-      ctx.fillStyle = 'rgba(255,220,120,' + (muzzle / 7) + ')';
-      ctx.beginPath(); ctx.arc(W/2 + h*0.42, base - h*0.65, h*0.055, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,225,140,' + (muzzle / 7) + ')';
+      ctx.beginPath(); ctx.arc(cx + h*0.48, base - h*0.665, h*0.06, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,180,60,' + (muzzle / 10) + ')';
+      ctx.beginPath(); ctx.arc(cx + h*0.50, base - h*0.665, h*0.10, 0, Math.PI*2); ctx.fill();
     }
   }
 
